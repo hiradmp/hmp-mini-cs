@@ -26,7 +26,7 @@ function renderShop() {
     ["اسنایپرها", ["SSG 08", "AWP"]], ["شاتگان‌ها", ["Nova", "XM1014"]]
   ];
   let html = groups.map(([title, names]) => `<div class="shopgroup"><h3>${title}</h3><div class="shopgrid">${names.map(n => {
-    const g = catalogs.guns[n]; return `<button class="shopitem" data-buy="gun" data-name="${n}"><strong>${n}</strong><small>${g?.price || 0}$ · آسیب ${g?.damage || 0}</small></button>`;
+    const g = catalogs.guns[n]; const slug = weaponAsset(n); return `<button class="shopitem" data-buy="gun" data-name="${n}"><img class="shop-weapon" src="/assets/weapons/${slug}.png" alt=""><span><strong>${n}</strong><small>${g?.price || 0}$ · آسیب ${g?.damage || 0}</small></span></button>`;
   }).join("")}</div></div>`).join("");
   html += `<div class="shopgroup"><h3>تجهیزات</h3><div class="shopgrid">${Object.entries(catalogs.equipment).map(([n, g]) => `<button class="shopitem" data-buy="equipment" data-name="${n}"><strong>${n}</strong><small>${g.price}$</small></button>`).join("")}</div></div>`;
   $("shop").innerHTML = html;
@@ -64,18 +64,23 @@ function renderRoom() {
   $("log").innerHTML = roomState.log.map(line => `<div>• ${escapeHtml(line)}</div>`).join("");
   renderMap();
 }
+function weaponAsset(name) {
+  const map = {"Glock-18":"glock-18", "USP-S":"usp-s", "Desert Eagle":"desert-eagle", "MAC-10":"mac-10", "MP5":"mp5", "UMP-45":"ump-45", "Galil AR":"galil-ar", "FAMAS":"famas", "AK-47":"ak-47", "M4A1-S":"m4a1-s", "SSG 08":"ssg-08", "AWP":"awp", "Nova":"nova", "XM1014":"xm1014"};
+  return map[name] || "glock-18";
+}
 function renderMap() {
   if (!roomState) return;
   const visible = roomState.players;
+  const teamSlots = { CT: 0, T: 0 };
   $("playersOnMap").innerHTML = visible.map(p => {
+    const slot = teamSlots[p.team]++;
     const selected = !me && watchId === p.id;
     const cls = `soldier ${p.team === "T" ? "t" : "ct"}${selected ? " watched" : ""}`;
-    const gunSlug = p.gun ? p.gun.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "none";
-    const gun = p.gun ? `<div class="weapon gun-${gunSlug}" title="${escapeHtml(p.gun)}"></div><span class="gun-label">${escapeHtml(p.gun)}</span>` : `<span class="gun-label">بدون اسلحه</span>`;
-    const direction = p.team === "T" ? "scaleX(-1)" : "none";
-    return `<div class="${cls}" data-player="${p.id}" style="left:${p.x}%;top:${p.y}%"><span class="soldier-name">${escapeHtml(p.name)}</span><div class="health"><i style="width:${Math.max(0, p.hp)}%"></i></div><div class="soldier-body"></div>${gun}</div>`;
+    const character = p.team === "CT" ? (slot % 2 ? "ct-mask" : "ct-helmet") : (slot % 2 ? "t-headband" : "t-scarf");
+    const gun = p.gun ? `<img class="weapon weapon-sprite" src="/assets/weapons/${weaponAsset(p.gun)}.png" alt="${escapeHtml(p.gun)}" title="${escapeHtml(p.gun)}">` : `<span class="gun-label">بدون اسلحه</span>`;
+    const direction = p.team === "T" ? " t-facing" : "";
+    return `<div class="${cls}${direction}" data-player="${p.id}" style="left:${p.x}%;top:${p.y}%"><span class="soldier-name">${escapeHtml(p.name)}</span><div class="health"><i style="width:${Math.max(0, p.hp)}%"></i></div><img class="character-sprite" src="/assets/characters/${character}.png" alt="${p.team} soldier">${gun}</div>`;
   }).join("");
-  roomState.players.forEach(p => { const el = $("playersOnMap").querySelector(`[data-player="${p.id}"] .weapon`); if (el && p.team === "T") el.style.transform = "scaleX(-1)"; });
   if (!me && watchId) { const watched = $("playersOnMap").querySelector(`[data-player="${watchId}"]`); if (watched) watched.style.filter = "drop-shadow(0 0 7px #fff)"; }
 }
 function playNewEvents(state) {
@@ -86,7 +91,7 @@ function playNewEvents(state) {
     if (!el) return;
     if (ev.type === "shoot") {
       el.classList.add("action-shoot"); const weapon = el.querySelector(".weapon");
-      if (weapon) { const flash = document.createElement("i"); flash.className = "muzzle"; weapon.appendChild(flash); setTimeout(() => flash.remove(), 300); }
+      if (weapon) { const flash = document.createElement("i"); flash.className = "muzzle"; el.appendChild(flash); setTimeout(() => flash.remove(), 300); }
       const target = $("playersOnMap").querySelector(`[data-player="${ev.targetId}"]`);
       if (target) { const a = el.getBoundingClientRect(), b = target.getBoundingClientRect(), arena = $("arena").getBoundingClientRect();
         const x1 = a.left + a.width / 2 - arena.left, y1 = a.top + a.height / 2 - arena.top;

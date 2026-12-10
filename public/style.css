@@ -5,3 +5,24 @@
 
 /* Weapon silhouettes vary with the exact shop selection. */
 .weapon.gun-awp,.weapon.gun-ssg-08{width:88%;height:4px}.weapon.gun-ak-47,.weapon.gun-m4a1-s,.weapon.gun-galil-ar,.weapon.gun-famas{width:78%;height:5px}.weapon.gun-mac-10,.weapon.gun-mp5,.weapon.gun-ump-45{width:64%;height:7px}.weapon.gun-nova,.weapon.gun-xm1014{width:84%;height:7px}.weapon.gun-desert-eagle,.weapon.gun-usp-s,.weapon.gun-glock-18{width:48%;height:6px;top:43%}.weapon.gun-awp:before,.weapon.gun-ssg-08:before{height:5px;left:34%}.weapon.gun-nova:after,.weapon.gun-xm1014:after{width:22%;height:6px;right:-18%}
+
+/* HMP MINI CS visual pass: illustrated operator sprites and matching shop weapons */
+.shopitem{display:flex;align-items:center;gap:8px;text-align:right;padding:7px;min-width:0}
+.shopitem>span{display:block;min-width:0}.shop-weapon{width:74px;height:40px;object-fit:contain;filter:drop-shadow(0 3px 2px #0009);flex:none}
+.arena{background-color:#c8b58f;background-image:linear-gradient(135deg,#ffffff18 25%,transparent 25%,transparent 50%,#00000008 50%,#00000008 75%,transparent 75%),linear-gradient(90deg,#ffffff10 1px,transparent 1px),linear-gradient(#ffffff10 1px,transparent 1px),radial-gradient(ellipse at 50% 42%,#ead9b5 0%,#c6b28c 72%,#a38c68 100%);background-size:42px 42px,34px 34px,34px 34px,100% 100%}
+.wall{background:linear-gradient(145deg,#b7b7ad,#77796f 55%,#5a5d59);border:4px solid #d0cfc2;box-shadow:inset 0 0 0 2px #686b65,0 5px 8px #0006}
+.crate{background:linear-gradient(135deg,#d6a35c 0 12%,#9a642e 12% 18%,#c58a43 18% 82%,#805027 82%);border:3px solid #69421f;box-shadow:inset 0 0 0 2px #e8c17e,3px 5px 0 #694a2d,5px 8px 8px #0006;transform:skewY(-5deg)}
+.crate:after{content:"";position:absolute;inset:8%;border:3px solid #70451f;transform:rotate(45deg);box-shadow:inset 0 0 0 2px #d4a25d}
+.soldier{width:16%;min-width:64px;max-width:118px;z-index:5;filter:drop-shadow(0 5px 4px #0008)}
+.character-sprite{display:block;width:100%;height:auto;max-height:142px;object-fit:contain;object-position:center bottom;pointer-events:none;user-select:none}
+.soldier.t .character-sprite{transform:scaleX(-1)}
+.weapon-sprite{position:absolute;z-index:7;width:78%;height:auto;max-height:34px;object-fit:contain;left:48%;top:46%;transform:translate(-50%,-50%) rotate(-7deg);transform-origin:center;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 1px #fff8);pointer-events:none}
+.soldier.t .weapon-sprite{transform:translate(-50%,-50%) scaleX(-1) rotate(-7deg)}
+.soldier.action-shoot .weapon-sprite{animation:recoil .22s 2}
+.soldier.action-aim .weapon-sprite{filter:brightness(1.35) drop-shadow(0 2px 2px #000d)}
+.soldier.action-equip .weapon-sprite{animation:equip .55s}
+.soldier .gun-label{top:88%;z-index:8}
+.health{position:relative;z-index:9;width:58%;height:5px;margin:2px auto 0}
+.soldier-name{position:relative;z-index:10}
+@media(max-width:520px){.soldier{width:19%;min-width:55px}.character-sprite{max-height:112px}.weapon-sprite{max-height:25px;width:78%}.shop-weapon{width:58px;height:34px}}
+.soldier .muzzle{left:79%;top:45%;z-index:12}
