@@ -1,24 +1,24 @@
-# HMP MINI CS — prototype 0.1
+# HMP MINI CS — prototype 0.2
 
-A simple Telegram Mini App-ready, turn-based 2v2 prototype.
+A Telegram Mini App-ready, turn-based 2v2 tactical game prototype.
 
-## What is included
-- Mobile-first web interface
-- Telegram Web App script integration
-- Four-player room matchmaking and room-code joining
-- CT / T team assignment
-- Gun and equipment shop using the agreed draft stats
-- Team-turn submission: both teammates submit choices, then the server resolves them together
-- Basic score, health, money and match log
+## Included in this update
+- Preserved the turn-based 2v2 structure and the four commands: shoot, aim, guard, use equipment.
+- Added a top-down 2D arena with CT and T characters facing each other, health bars, player names, cover crates and barrels.
+- Removed default pistols: every player starts with $800 and no gun. The weapon selected in the shop is the weapon shown in that player's hand; buying another weapon replaces it.
+- Added magazine ammo, reload through the existing Use command when the magazine is not full, plus equip, shooting, aiming, guard, use and reload visual/audio effects.
+- Added spectator joining by room code, up to 20 spectators per room, live room updates and player-follow selection. Spectators cannot buy or submit actions.
+- Fixed action submission so the first turn can move the room from buy phase into play, and restricted shooting/aiming until a gun is purchased.
+- Preserved room codes, matchmaking, team assignment, shop catalog, money, armor and equipment.
 
-## Important prototype limitations
-- This is a development prototype, not a finished competitive game.
-- It stores rooms in server memory; restarting the server clears matches.
-- It does not yet authenticate Telegram `initData` on the server.
-- It does not yet include persistent accounts, rankings, anti-cheat, payments, reconnect handling, full weapon-specific behavior, animations, or polished map art.
-- The current combat math is intentionally simple. The accuracy value is used as a basic damage multiplier; it is not a true hit-probability simulation.
+## Prototype limitations
+- Room state is held in server memory and is lost when the server restarts.
+- Telegram `initData` is not yet validated on the server.
+- No database, persistent accounts, reconnect handling, anti-cheat, payment integration or production-grade security.
+- Combat remains simplified and turn-based; the arena is a 2D tactical presentation, not free movement.
+- Sounds are synthesized in the browser with Web Audio; a browser may require a user interaction before sound starts.
 
-## Run locally for development
+## Run locally
 Requires Node.js 18+.
 
 ```bash
@@ -26,15 +26,4 @@ npm install
 npm start
 ```
 
-Open `http://localhost:3000` in a browser to test the interface. This local step is for development only; players will later use the hosted HTTPS Mini App inside Telegram.
-
-## Publish as a Telegram Mini App
-1. Deploy this Node project to a hosting service that supports Node.js and WebSockets.
-2. Set the public app URL to the deployed HTTPS address.
-3. Create a Telegram bot with `@BotFather`.
-4. Configure the bot's Mini App / web app URL in BotFather.
-5. Add a launch button or menu button to the bot.
-6. For production, validate Telegram `initData` on the server and add a persistent database before inviting real players.
-
-Official Telegram documentation:
-https://core.telegram.org/bots/webapps
+Open `http://localhost:3000`.

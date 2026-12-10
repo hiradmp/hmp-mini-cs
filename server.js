@@ -7,15 +7,11 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
 const PORT = process.env.PORT || 3000;
-
 app.use(express.static("public"));
 app.get("/health", (_req, res) => res.json({ ok: true, game: "HMP MINI CS" }));
 
-// Prototype state lives in memory. A production release should add a database
-// and validate Telegram initData on the server before trusting user identity.
+// Prototype state is in memory. Add a database and Telegram initData validation before production.
 const rooms = new Map();
-const waiting = [];
-
 const GUNS = {
   "Glock-18": { price: 200, damage: 22, ammo: 20, accuracy: 80 },
   "USP-S": { price: 200, damage: 28, ammo: 12, accuracy: 90 },
@@ -33,33 +29,33 @@ const GUNS = {
   "XM1014": { price: 2000, damage: 50, ammo: 7, accuracy: 65 }
 };
 const EQUIPMENT = {
-  "Armor": { price: 650 },
-  "Helmet": { price: 350 },
-  "Smoke": { price: 300 },
-  "Flash": { price: 200 },
-  "Molotov": { price: 400 }
+  "Armor": { price: 650 }, "Helmet": { price: 350 }, "Smoke": { price: 300 },
+  "Flash": { price: 200 }, "Molotov": { price: 400 }
 };
 
 function publicRoom(room) {
+  const players = [...room.players.values()].map((p, index) => ({
+    id: p.id, name: p.name, team: p.team, hp: p.hp, money: p.money,
+    gun: p.gun, ammo: p.ammo, maxAmmo: p.maxAmmo, armor: p.armor,
+    helmet: p.helmet, equipment: p.equipment, ready: p.ready, alive: p.hp > 0,
+    // Fixed tactical formation: teams face each other from opposite sides.
+    x: p.team === "CT" ? 23 : 77,
+    y: index % 2 === 0 ? 34 : 67
+  }));
   return {
-    id: room.id,
-    phase: room.phase,
-    round: room.round,
-    score: room.score,
-    activeTeam: room.activeTeam,
-    players: [...room.players.values()].map(p => ({
-      id: p.id, name: p.name, team: p.team, hp: p.hp, money: p.money,
-      gun: p.gun, armor: p.armor, ready: p.ready, alive: p.hp > 0
-    })),
-    log: room.log.slice(-8)
+    id: room.id, phase: room.phase, round: room.round, score: room.score,
+    activeTeam: room.activeTeam, turnNumber: room.turnNumber,
+    players, spectators: [...room.spectators.values()].map(s => ({ id: s.id, name: s.name })),
+    log: room.log.slice(-10), lastEvents: room.lastEvents
   };
 }
 function sendRoom(room) { io.to(room.id).emit("room:update", publicRoom(room)); }
 function makeRoom() {
   const id = crypto.randomBytes(3).toString("hex").toUpperCase();
   const room = {
-    id, phase: "buy", round: 1, score: { CT: 0, T: 0 },
-    activeTeam: "CT", players: new Map(), actions: new Map(), log: ["اتاق ساخته شد؛ منتظر بازیکنان هستیم."]
+    id, phase: "buy", round: 1, score: { CT: 0, T: 0 }, activeTeam: "CT",
+    turnNumber: 0, players: new Map(), spectators: new Map(), actions: new Map(),
+    lastEvents: [], log: ["اتاق ساخته شد؛ منتظر بازیکنان هستیم."]
   };
   rooms.set(id, room);
   return room;
@@ -69,23 +65,26 @@ function assignTeam(room) {
   return ctCount < 2 ? "CT" : "T";
 }
 function addPlayer(room, socket, name) {
-  const team = assignTeam(room);
+  if (room.players.size >= 4) return false;
   const player = {
-    id: socket.id, name: String(name || "Player").slice(0, 18), team,
-    hp: 100, money: 800, gun: team === "CT" ? "USP-S" : "Glock-18",
+    id: socket.id, name: String(name || "Player").slice(0, 18), team: assignTeam(room),
+    hp: 100, money: 800, gun: null, ammo: 0, maxAmmo: 0,
     armor: false, helmet: false, equipment: [], ready: false
   };
   room.players.set(socket.id, player);
-  socket.join(room.id);
-  socket.data.roomId = room.id;
-  room.log.push(`${player.name} به تیم ${team} پیوست.`);
-  return player;
+  socket.join(room.id); socket.data.roomId = room.id; socket.data.role = "player";
+  room.log.push(`${player.name} به تیم ${player.team} پیوست.`);
+  return true;
+}
+function addSpectator(room, socket, name) {
+  if (room.spectators.size >= 20) return false;
+  room.spectators.set(socket.id, { id: socket.id, name: String(name || "تماشاگر").slice(0, 18) });
+  socket.join(room.id); socket.data.roomId = room.id; socket.data.role = "spectator";
+  room.log.push(`${String(name || "تماشاگر").slice(0, 18)} به تماشاگران پیوست.`);
+  return true;
 }
 function startIfFull(room) {
-  if (room.players.size === 4) {
-    room.phase = "buy";
-    room.log.push("چهار بازیکن حاضرند؛ مرحله خرید شروع شد.");
-  }
+  if (room.players.size === 4 && room.phase === "buy") room.log.push("چهار بازیکن حاضرند؛ خرید اسلحه و تجهیزات آغاز شد.");
   sendRoom(room);
 }
 
@@ -93,122 +92,130 @@ io.on("connection", socket => {
   socket.emit("hello", { guns: GUNS, equipment: EQUIPMENT });
 
   socket.on("queue:join", ({ name } = {}) => {
-    // Drop stale sockets from queue.
-    while (waiting.length && !io.sockets.sockets.has(waiting[0])) waiting.shift();
-    let room = [...rooms.values()].find(r => r.players.size < 4 && r.phase !== "playing");
+    let room = [...rooms.values()].find(r => r.players.size < 4 && r.phase !== "finished");
     if (!room) room = makeRoom();
-    if (room.players.has(socket.id)) return;
-    addPlayer(room, socket, name);
+    if (room.players.has(socket.id) || room.spectators.has(socket.id)) return;
+    if (!addPlayer(room, socket, name)) return socket.emit("error:message", "ظرفیت بازیکنان این اتاق تکمیل است.");
     startIfFull(room);
   });
 
   socket.on("room:join", ({ roomId, name } = {}) => {
     const room = rooms.get(String(roomId || "").toUpperCase());
-    if (!room || room.players.size >= 4) return socket.emit("error:message", "اتاق پیدا نشد یا ظرفیت آن تکمیل است.");
-    addPlayer(room, socket, name);
-    startIfFull(room);
+    if (!room || room.players.size >= 4) return socket.emit("error:message", "اتاق پیدا نشد یا ظرفیت بازیکنان آن تکمیل است.");
+    if (room.players.has(socket.id) || room.spectators.has(socket.id)) return;
+    addPlayer(room, socket, name); startIfFull(room);
+  });
+
+  socket.on("spectate:join", ({ roomId, name } = {}) => {
+    const room = rooms.get(String(roomId || "").toUpperCase());
+    if (!room) return socket.emit("error:message", "اتاقی با این کد پیدا نشد.");
+    if (room.players.has(socket.id) || room.spectators.has(socket.id)) return;
+    if (!addSpectator(room, socket, name)) return socket.emit("error:message", "ظرفیت ۲۰ تماشاگر این اتاق تکمیل است.");
+    sendRoom(room);
   });
 
   socket.on("buy", ({ item, kind } = {}) => {
     const room = rooms.get(socket.data.roomId);
-    if (!room || room.phase !== "buy") return;
-    const p = room.players.get(socket.id);
-    if (!p) return;
+    if (!room || room.phase !== "buy" || socket.data.role !== "player") return;
+    const p = room.players.get(socket.id); if (!p) return;
     const catalog = kind === "equipment" ? EQUIPMENT : GUNS;
     const entry = catalog[item];
     if (!entry) return socket.emit("error:message", "این وسیله در فروشگاه وجود ندارد.");
+    if (kind === "equipment" && ((item === "Armor" && p.armor) || (item === "Helmet" && p.helmet))) return socket.emit("error:message", "این وسیله را قبلاً خریده‌ای.");
     if (p.money < entry.price) return socket.emit("error:message", "پول کافی نداری.");
     p.money -= entry.price;
     if (kind === "equipment") {
       if (item === "Armor") p.armor = true;
       else if (item === "Helmet") p.helmet = true;
-      else p.equipment.push(item);
+      else if (!p.equipment.includes(item)) p.equipment.push(item);
     } else {
-      p.gun = item;
+      // No default weapon: the selected shop weapon is the weapon shown in the player's hands.
+      p.gun = item; p.ammo = entry.ammo; p.maxAmmo = entry.ammo;
+      room.lastEvents = [{ type: "equip", playerId: p.id, gun: item }];
+      room.log.push(`${p.name} اسلحه ${item} را خرید و تجهیز کرد.`);
     }
     sendRoom(room);
   });
 
   socket.on("action:submit", ({ action, targetId } = {}) => {
     const room = rooms.get(socket.data.roomId);
-    if (!room || room.phase !== "buy") return;
+    if (!room || !["buy", "playing"].includes(room.phase) || socket.data.role !== "player") return;
     const p = room.players.get(socket.id);
     if (!p || p.team !== room.activeTeam) return socket.emit("error:message", "الان نوبت تیم شما نیست.");
+    if (!p.gun && action === "shoot") return socket.emit("error:message", "برای شلیک اول باید از فروشگاه اسلحه بخری.");
+    if (!p.gun && action === "aim") return socket.emit("error:message", "برای نشانه‌گیری اول باید اسلحه بخری.");
+    if (!p || p.ready) return;
     if (!["shoot", "aim", "guard", "use"].includes(action)) return;
-    room.actions.set(socket.id, { action, targetId });
-    p.ready = true;
+    if (room.phase === "buy") room.phase = "playing";
+    room.actions.set(socket.id, { action, targetId }); p.ready = true;
     room.log.push(`${p.name} تصمیمش را ثبت کرد.`);
-    const active = [...room.players.values()].filter(x => x.team === room.activeTeam);
-    if (active.every(x => room.actions.has(x.id))) resolveTeamTurn(room);
+    const active = [...room.players.values()].filter(x => x.team === room.activeTeam && x.hp > 0);
+    if (active.length && active.every(x => room.actions.has(x.id))) resolveTeamTurn(room);
     else sendRoom(room);
   });
 
   socket.on("disconnect", () => {
-    const room = rooms.get(socket.data.roomId);
-    if (!room) return;
+    const room = rooms.get(socket.data.roomId); if (!room) return;
     const p = room.players.get(socket.id);
-    if (p) room.log.push(`${p.name} از اتاق خارج شد.`);
-    room.players.delete(socket.id);
-    room.actions.delete(socket.id);
-    if (!room.players.size) rooms.delete(room.id);
-    else sendRoom(room);
+    if (p) { room.log.push(`${p.name} از اتاق خارج شد.`); room.players.delete(socket.id); room.actions.delete(socket.id); }
+    const s = room.spectators.get(socket.id);
+    if (s) { room.log.push(`${s.name} تماشا را ترک کرد.`); room.spectators.delete(socket.id); }
+    if (!room.players.size && !room.spectators.size) rooms.delete(room.id); else sendRoom(room);
   });
 });
 
 function resolveTeamTurn(room) {
-  const actingTeam = room.activeTeam;
-  const enemyTeam = actingTeam === "CT" ? "T" : "CT";
-  const actions = [...room.players.values()]
-    .filter(p => p.team === actingTeam)
+  const actingTeam = room.activeTeam, enemyTeam = actingTeam === "CT" ? "T" : "CT";
+  const events = [];
+  const actions = [...room.players.values()].filter(p => p.team === actingTeam && p.hp > 0)
     .map(p => ({ player: p, choice: room.actions.get(p.id) }));
-
-  // Resolve both teammates' choices together. This is a simplified,
-  // non-graphic, turn-based prototype resolution system.
   for (const { player, choice } of actions) {
     if (!choice) continue;
     if (choice.action === "shoot") {
       const targets = [...room.players.values()].filter(t => t.team === enemyTeam && t.hp > 0);
       const target = targets.find(t => t.id === choice.targetId) || targets[0];
-      if (!target) continue;
-      const gun = GUNS[player.gun] || GUNS["Glock-18"];
+      if (!target || !player.gun) continue;
+      if (player.ammo <= 0) { room.log.push(`${player.name} خشاب خالی دارد.`); events.push({ type: "empty", playerId: player.id }); continue; }
+      const gun = GUNS[player.gun]; player.ammo--;
       const damage = Math.max(5, Math.round(gun.damage * (gun.accuracy / 100)));
       const reduced = target.armor ? Math.round(damage * 0.7) : damage;
       target.hp = Math.max(0, target.hp - reduced);
-      room.log.push(`${player.name} به ${target.name} آسیب ${reduced} وارد کرد.`);
+      room.log.push(`${player.name} با ${player.gun} به ${target.name} آسیب ${reduced} وارد کرد.`);
+      events.push({ type: "shoot", playerId: player.id, targetId: target.id, gun: player.gun, damage: reduced });
     } else if (choice.action === "aim") {
-      room.log.push(`${player.name} برای نوبت بعد نشانه‌گیری کرد.`);
+      room.log.push(`${player.name} برای نوبت بعد نشانه‌گیری کرد.`); events.push({ type: "aim", playerId: player.id });
     } else if (choice.action === "guard") {
-      player.hp = Math.min(100, player.hp + 8);
-      room.log.push(`${player.name} حالت دفاعی گرفت.`);
+      player.hp = Math.min(100, player.hp + 8); room.log.push(`${player.name} حالت دفاعی گرفت.`);
+      events.push({ type: "guard", playerId: player.id });
     } else if (choice.action === "use") {
-      room.log.push(`${player.name} از ابزار انتخاب‌شده استفاده کرد.`);
+      const item = player.equipment.pop();
+      if (item) {
+        room.log.push(`${player.name} از ${item} استفاده کرد.`);
+        events.push({ type: "use", playerId: player.id, item });
+      } else if (player.gun && player.ammo < player.maxAmmo) {
+        player.ammo = player.maxAmmo;
+        room.log.push(`${player.name} خشاب ${player.gun} را تعویض کرد.`);
+        events.push({ type: "reload", playerId: player.id, gun: player.gun });
+      } else {
+        room.log.push(`${player.name} تجهیزات قابل استفاده یا خشاب خالی برای تعویض ندارد.`);
+        events.push({ type: "use", playerId: player.id });
+      }
     }
   }
-  room.actions.clear();
+  room.actions.clear(); room.turnNumber++;
   for (const p of room.players.values()) p.ready = false;
   const ctAlive = [...room.players.values()].some(p => p.team === "CT" && p.hp > 0);
   const tAlive = [...room.players.values()].some(p => p.team === "T" && p.hp > 0);
   if (!ctAlive || !tAlive) {
-    const winner = ctAlive ? "CT" : "T";
-    room.score[winner]++;
-    room.log.push(`تیم ${winner} برنده راند شد.`);
-    room.round++;
-    if (room.round > 8) {
-      room.phase = "finished";
-      room.log.push("مسابقه تمام شد!");
-    } else {
-      for (const p of room.players.values()) {
-        p.hp = 100; p.money += 800; p.armor = false; p.helmet = false; p.equipment = [];
-      }
-      room.activeTeam = "CT";
-      room.phase = "buy";
-      room.log.push("راند جدید شروع شد.");
+    const winningTeam = ctAlive ? "CT" : "T";
+    room.score[winningTeam]++; room.log.push(`تیم ${winningTeam} برنده راند شد.`); room.round++;
+    if (room.round > 8) { room.phase = "finished"; room.log.push("مسابقه تمام شد!"); }
+    else {
+      for (const p of room.players.values()) { p.hp = 100; p.money += 800; p.armor = false; p.helmet = false; p.equipment = []; p.ready = false; }
+      room.activeTeam = "CT"; room.phase = "buy"; room.log.push("راند جدید شروع شد؛ برای خرید اسلحه فرصت دارید.");
     }
-  } else {
-    room.activeTeam = enemyTeam;
-    room.log.push(`نوبت تیم ${enemyTeam} است.`);
-  }
-  sendRoom(room);
+  } else { room.activeTeam = enemyTeam; room.log.push(`نوبت تیم ${enemyTeam} است.`); }
+  room.lastEvents = events; sendRoom(room);
 }
 
 server.listen(PORT, () => console.log(`HMP MINI CS running on ${PORT}`));
