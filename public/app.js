@@ -1,79 +1,120 @@
 const tg = window.Telegram?.WebApp;
-tg?.ready();
-tg?.expand();
+tg?.ready(); tg?.expand();
 const socket = io();
-let me = null, roomState = null, catalogs = { guns: {}, equipment: {} };
-
+let me = null, roomState = null, catalogs = { guns: {}, equipment: {} }, lastEventKey = "", watchId = "";
 const $ = id => document.getElementById(id);
-function toast(message) {
-  $("toast").textContent = message;
-  $("toast").style.display = "block";
-  setTimeout(() => $("toast").style.display = "none", 2600);
-}
-function getName() {
-  return $("playerName").value.trim() ||
-    tg?.initDataUnsafe?.user?.first_name ||
-    "Player";
-}
+function toast(message) { $("toast").textContent = message; $("toast").style.display = "block"; clearTimeout(toast.timer); toast.timer = setTimeout(() => $("toast").style.display = "none", 2600); }
+function getName() { return $("playerName").value.trim() || tg?.initDataUnsafe?.user?.first_name || "Player"; }
 $("quickJoin").onclick = () => socket.emit("queue:join", { name: getName() });
 $("joinRoom").onclick = () => socket.emit("room:join", { name: getName(), roomId: $("roomCode").value.trim() });
-
-socket.on("hello", data => {
-  catalogs = data;
-  renderShop();
-});
+$("watchRoom").onclick = () => socket.emit("spectate:join", { name: getName(), roomId: $("roomCode").value.trim() });
+$("copyRoom").onclick = async () => { try { await navigator.clipboard.writeText(roomState?.id || ""); toast("کد اتاق کپی شد."); } catch { toast(`کد اتاق: ${roomState?.id || ""}`); } };
+$("watchTarget").onchange = e => { watchId = e.target.value; renderMap(); };
+socket.on("hello", data => { catalogs = data; renderShop(); });
 socket.on("error:message", toast);
 socket.on("room:update", state => {
   roomState = state;
-  me = state.players.find(p => p.id === socket.id) || me;
-  $("home").classList.add("hidden");
-  $("game").classList.remove("hidden");
-  renderRoom();
+  me = state.players.find(p => p.id === socket.id) || null;
+  $("home").classList.add("hidden"); $("game").classList.remove("hidden");
+  renderRoom(); playNewEvents(state);
 });
-
 function renderShop() {
   const groups = [
-    ["کلت‌ها", ["Glock-18","USP-S","Desert Eagle"]],
-    ["مسلسل‌های سبک", ["MAC-10","MP5","UMP-45"]],
-    ["تفنگ‌های تهاجمی", ["Galil AR","FAMAS","AK-47","M4A1-S"]],
-    ["اسنایپرها", ["SSG 08","AWP"]],
-    ["شاتگان‌ها", ["Nova","XM1014"]]
+    ["کلت‌ها", ["Glock-18", "USP-S", "Desert Eagle"]],
+    ["مسلسل‌های سبک", ["MAC-10", "MP5", "UMP-45"]],
+    ["تفنگ‌های تهاجمی", ["Galil AR", "FAMAS", "AK-47", "M4A1-S"]],
+    ["اسنایپرها", ["SSG 08", "AWP"]], ["شاتگان‌ها", ["Nova", "XM1014"]]
   ];
   let html = groups.map(([title, names]) => `<div class="shopgroup"><h3>${title}</h3><div class="shopgrid">${names.map(n => {
-    const g = catalogs.guns[n]; return `<button class="shopitem" data-buy="gun" data-name="${n}"><strong>${n}</strong><small>${g?.price || 0}$ · دمیج ${g?.damage || 0}</small></button>`;
+    const g = catalogs.guns[n]; return `<button class="shopitem" data-buy="gun" data-name="${n}"><strong>${n}</strong><small>${g?.price || 0}$ · آسیب ${g?.damage || 0}</small></button>`;
   }).join("")}</div></div>`).join("");
-  html += `<div class="shopgroup"><h3>تجهیزات</h3><div class="shopgrid">${Object.entries(catalogs.equipment).map(([n,g]) => `<button class="shopitem" data-buy="equipment" data-name="${n}"><strong>${n}</strong><small>${g.price}$</small></button>`).join("")}</div></div>`;
+  html += `<div class="shopgroup"><h3>تجهیزات</h3><div class="shopgrid">${Object.entries(catalogs.equipment).map(([n, g]) => `<button class="shopitem" data-buy="equipment" data-name="${n}"><strong>${n}</strong><small>${g.price}$</small></button>`).join("")}</div></div>`;
   $("shop").innerHTML = html;
-  $("shop").querySelectorAll("[data-buy]").forEach(btn => btn.onclick = () =>
-    socket.emit("buy", { kind: btn.dataset.buy, item: btn.dataset.name }));
+  $("shop").querySelectorAll("[data-buy]").forEach(btn => btn.onclick = () => socket.emit("buy", { kind: btn.dataset.buy, item: btn.dataset.name }));
 }
 function renderRoom() {
   $("roomLabel").textContent = roomState.id;
-  $("ctScore").textContent = roomState.score.CT;
-  $("tScore").textContent = roomState.score.T;
-  $("roundLabel").textContent = `راند ${Math.min(roomState.round,8)} از ۸`;
-  $("phaseLabel").textContent = roomState.phase === "finished" ? "مسابقه تمام شد" : "مرحله خرید و انتخاب";
-  $("players").innerHTML = roomState.players.map(p => `<div class="player ${p.team === "T" ? "t" : ""}">
-    <span class="team">${p.team}</span> · ${escapeHtml(p.name)}
-    <small>سلامتی: ${p.hp} · پول: ${p.money}$</small>
-    <small>${p.gun} ${p.ready ? "· آماده ✓" : ""}</small>
-  </div>`).join("");
+  $("ctScore").textContent = roomState.score.CT; $("tScore").textContent = roomState.score.T;
+  $("roundLabel").textContent = `راند ${Math.min(roomState.round, 8)} از ۸`;
+  $("phaseLabel").textContent = roomState.phase === "finished" ? "مسابقه تمام شد" : roomState.phase === "buy" ? "مرحله خرید" : "مرحله نبرد";
+  $("spectatorCount").textContent = `${roomState.spectators.length} / 20`;
+  const isSpectator = !me;
+  $("roleLabel").textContent = isSpectator ? "تماشاگر" : `بازیکن ${me.team}`;
+  $("spectatorTools").classList.toggle("hidden", !isSpectator);
+  $("buyPanel").classList.toggle("hidden", isSpectator);
+  const oldWatch = watchId;
+  $("watchTarget").innerHTML = roomState.players.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${p.team})</option>`).join("") || `<option value="">بازیکنی نیست</option>`;
+  if (roomState.players.some(p => p.id === oldWatch)) $("watchTarget").value = oldWatch;
+  else { watchId = roomState.players[0]?.id || ""; $("watchTarget").value = watchId; }
+  $("players").innerHTML = roomState.players.map(p => `<div class="player ${p.team === "T" ? "t" : ""}"><b>${p.team}</b> · ${escapeHtml(p.name)}<small>سلامتی: ${p.hp} · پول: ${p.money}$</small><small>اسلحه: ${p.gun || "خریداری نشده"}${p.gun ? ` · مهمات: ${p.ammo}/${p.maxAmmo}` : ""}</small><small>${p.armor ? "زره دارد" : "بدون زره"}${p.ready ? " · آماده ✓" : ""}</small></div>`).join("");
   const enemies = roomState.players.filter(p => me && p.team !== me.team && p.hp > 0);
   $("target").innerHTML = enemies.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${p.hp} HP)</option>`).join("") || `<option value="">هنوز حریفی نیست</option>`;
-  const mine = roomState.players.find(p => p.id === socket.id);
-  if (mine) {
-    me = mine;
-    $("myStats").textContent = `تیم: ${mine.team} | سلامتی: ${mine.hp} | پول: ${mine.money}$ | تفنگ: ${mine.gun} | زره: ${mine.armor ? "دارد" : "ندارد"}`;
+  if (me) {
+    $("myStats").textContent = `تیم: ${me.team} | سلامتی: ${me.hp} | پول: ${me.money}$ | اسلحه: ${me.gun || "نداری؛ از فروشگاه بخر"} | مهمات: ${me.ammo}/${me.maxAmmo} | زره: ${me.armor ? "دارد" : "ندارد"}`;
+    $("myMoney").textContent = `${me.money}$`;
   }
-  const isMyTurn = me && roomState.activeTeam === me.team && roomState.phase !== "finished";
-  $("turnText").textContent = roomState.phase === "finished" ? "مسابقه پایان یافت." :
-    `نوبت تیم ${roomState.activeTeam} است. ${isMyTurn ? "انتخابت را ثبت کن." : "منتظر تیم مقابل بمان."}`;
+  const isMyTurn = !!me && roomState.activeTeam === me.team && roomState.phase !== "finished";
+  $("turnBadge").textContent = `نوبت ${roomState.activeTeam}`;
+  $("turnText").textContent = isSpectator ? "در حال تماشای زنده مسابقه؛ امکان دخالت در بازی نداری." : roomState.phase === "finished" ? "مسابقه پایان یافت." : roomState.players.length < 4 ? "برای شروع نبرد باید هر چهار جایگاه بازیکن پر شود." : `نوبت تیم ${roomState.activeTeam} است. ${isMyTurn ? (me.ready ? "تصمیمت ثبت شد؛ منتظر هم‌تیمی بمان." : "یکی از چهار فرمان را انتخاب کن.") : "منتظر تیم مقابل بمان."}`;
   document.querySelectorAll("[data-action]").forEach(b => {
-    b.disabled = !isMyTurn || !!mine?.ready;
+    b.disabled = isSpectator || !isMyTurn || !!me?.ready || roomState.players.length < 4;
     b.onclick = () => socket.emit("action:submit", { action: b.dataset.action, targetId: $("target").value });
   });
+  $("shop").querySelectorAll("[data-buy]").forEach(b => { b.disabled = isSpectator || roomState.phase !== "buy"; });
   $("log").innerHTML = roomState.log.map(line => `<div>• ${escapeHtml(line)}</div>`).join("");
+  renderMap();
 }
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderMap() {
+  if (!roomState) return;
+  const visible = roomState.players;
+  $("playersOnMap").innerHTML = visible.map(p => {
+    const selected = !me && watchId === p.id;
+    const cls = `soldier ${p.team === "T" ? "t" : "ct"}${selected ? " watched" : ""}`;
+    const gunSlug = p.gun ? p.gun.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "none";
+    const gun = p.gun ? `<div class="weapon gun-${gunSlug}" title="${escapeHtml(p.gun)}"></div><span class="gun-label">${escapeHtml(p.gun)}</span>` : `<span class="gun-label">بدون اسلحه</span>`;
+    const direction = p.team === "T" ? "scaleX(-1)" : "none";
+    return `<div class="${cls}" data-player="${p.id}" style="left:${p.x}%;top:${p.y}%"><span class="soldier-name">${escapeHtml(p.name)}</span><div class="health"><i style="width:${Math.max(0, p.hp)}%"></i></div><div class="soldier-body"></div>${gun}</div>`;
+  }).join("");
+  roomState.players.forEach(p => { const el = $("playersOnMap").querySelector(`[data-player="${p.id}"] .weapon`); if (el && p.team === "T") el.style.transform = "scaleX(-1)"; });
+  if (!me && watchId) { const watched = $("playersOnMap").querySelector(`[data-player="${watchId}"]`); if (watched) watched.style.filter = "drop-shadow(0 0 7px #fff)"; }
 }
+function playNewEvents(state) {
+  const key = `${state.turnNumber}:${JSON.stringify(state.lastEvents || [])}`;
+  if (key === lastEventKey) return; lastEventKey = key;
+  (state.lastEvents || []).forEach(ev => {
+    const el = $("playersOnMap").querySelector(`[data-player="${ev.playerId}"]`);
+    if (!el) return;
+    if (ev.type === "shoot") {
+      el.classList.add("action-shoot"); const weapon = el.querySelector(".weapon");
+      if (weapon) { const flash = document.createElement("i"); flash.className = "muzzle"; weapon.appendChild(flash); setTimeout(() => flash.remove(), 300); }
+      const target = $("playersOnMap").querySelector(`[data-player="${ev.targetId}"]`);
+      if (target) { const a = el.getBoundingClientRect(), b = target.getBoundingClientRect(), arena = $("arena").getBoundingClientRect();
+        const x1 = a.left + a.width / 2 - arena.left, y1 = a.top + a.height / 2 - arena.top;
+        const x2 = b.left + b.width / 2 - arena.left, y2 = b.top + b.height / 2 - arena.top;
+        const line = document.createElement("i"); line.className = "bullet-line"; line.style.left = `${x1}px`; line.style.top = `${y1}px`; line.style.width = `${Math.hypot(x2-x1,y2-y1)}px`; line.style.transform = `rotate(${Math.atan2(y2-y1,x2-x1)}rad)`; $("effects").appendChild(line); setTimeout(() => line.remove(), 350);
+      }
+      sound("shot", ev.gun);
+    } else if (ev.type === "aim") { el.classList.add("action-aim"); sound("aim"); }
+    else if (ev.type === "guard") { el.classList.add("action-guard"); sound("guard"); }
+    else if (ev.type === "use") { el.classList.add("action-use"); sound("use"); }
+    else if (ev.type === "reload") { el.classList.add("action-reload"); sound("reload"); }
+    else if (ev.type === "equip") { el.classList.add("action-equip"); sound("equip"); }
+    else if (ev.type === "empty") { toast("خشاب خالی است."); sound("empty"); }
+    setTimeout(() => el.classList.remove("action-shoot", "action-aim", "action-guard", "action-use", "action-equip", "action-reload"), 850);
+  });
+}
+let audioContext;
+function sound(type, gun = "") {
+  try {
+    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === "suspended") audioContext.resume();
+    const osc = audioContext.createOscillator(), gain = audioContext.createGain();
+    const now = audioContext.currentTime;
+    const base = type === "shot" ? (gun === "AWP" ? 95 : gun === "Desert Eagle" ? 145 : 190) : type === "aim" ? 560 : type === "guard" ? 230 : type === "equip" ? 420 : type === "reload" ? 300 : type === "empty" ? 120 : 320;
+    osc.type = type === "shot" ? "sawtooth" : "triangle"; osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(45, base * .55), now + (type === "shot" ? .12 : .08));
+    gain.gain.setValueAtTime(.0001, now); gain.gain.exponentialRampToValueAtTime(type === "shot" ? .13 : .055, now + .008); gain.gain.exponentialRampToValueAtTime(.0001, now + (type === "shot" ? .16 : .1));
+    osc.connect(gain); gain.connect(audioContext.destination); osc.start(now); osc.stop(now + .18);
+  } catch (_) { /* Audio is optional; the game remains playable if blocked by the browser. */ }
+}
+function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }

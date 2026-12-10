@@ -3,68 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#101722">
   <title>HMP MINI CS</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header>
-    <div class="brand">HMP <span>MINI CS</span></div>
-    <div class="subtitle">بازی تاکتیکی نوبتی ۲ در برابر ۲</div>
-  </header>
-
+  <header><div class="brand">HMP <span>MINI CS</span></div><div class="subtitle">نبرد تاکتیکی نوبتی ۲ در برابر ۲</div></header>
   <main>
-    <section id="home" class="panel">
-      <h1>به میدان خوش آمدی</h1>
-      <p>چهار بازیکن، دو تیم، تصمیم‌های هم‌زمان.</p>
-      <label>نام بازیکن</label>
-      <input id="playerName" maxlength="18" placeholder="نام داخل بازی">
-      <button id="quickJoin" class="primary">ورود به مسابقه آنلاین</button>
-      <div class="divider">یا</div>
-      <label>کد اتاق</label>
-      <input id="roomCode" maxlength="6" placeholder="مثلاً A1B2C3">
-      <button id="joinRoom">ورود به اتاق</button>
-      <p class="muted">نسخه آزمایشی؛ برای شروع به چهار بازیکن نیاز است.</p>
+    <section id="home" class="panel home-panel">
+      <h1>به میدان خوش آمدی</h1><p>تیمت را انتخاب کن، اسلحه بخر و برای نبرد آماده شو.</p>
+      <label for="playerName">نام بازیکن</label><input id="playerName" maxlength="18" placeholder="نام داخل بازی">
+      <button id="quickJoin" class="primary">ساخت اتاق / ورود به مسابقه</button>
+      <div class="divider">یا ورود با کد اتاق</div>
+      <label for="roomCode">کد اتاق</label><input id="roomCode" maxlength="6" placeholder="مثلاً A1B2C3">
+      <div class="join-buttons"><button id="joinRoom">ورود به‌عنوان بازیکن</button><button id="watchRoom">تماشای مسابقه</button></div>
+      <p class="muted">هر اتاق ۴ بازیکن و حداکثر ۲۰ تماشاگر دارد.</p>
     </section>
 
     <section id="game" class="hidden">
-      <div class="scorebar">
-        <span>CT <b id="ctScore">0</b></span>
-        <span id="roundLabel">راند ۱</span>
-        <span>T <b id="tScore">0</b></span>
+      <div class="topbar">
+        <div class="brand-mini">HMP <b>MINI CS</b></div>
+        <div class="team-score ct-score"><small>CT</small><strong id="ctScore">0</strong></div>
+        <div class="round-info"><b id="roundLabel">راند ۱</b><small id="phaseLabel">مرحله خرید</small></div>
+        <div class="team-score t-score"><small>T</small><strong id="tScore">0</strong></div>
+        <div class="spectator-count">◉ <b id="spectatorCount">0 / 20</b></div>
       </div>
-      <div class="panel">
-        <div class="row"><strong>اتاق: <span id="roomLabel">---</span></strong><span id="phaseLabel">مرحله خرید</span></div>
-        <h2>بازیکنان</h2>
-        <div id="players" class="players"></div>
-      </div>
-
-      <div class="panel">
-        <h2>فروشگاه تجهیزات</h2>
-        <div id="shop"></div>
-        <div class="stats" id="myStats">در حال دریافت اطلاعات...</div>
-      </div>
-
-      <div class="panel">
-        <h2>نوبت تیم</h2>
-        <p id="turnText">منتظر بازیکنان...</p>
-        <label>هدف</label>
-        <select id="target"></select>
-        <div class="actions">
-          <button data-action="shoot">شلیک</button>
-          <button data-action="aim">نشانه‌گیری</button>
-          <button data-action="guard">دفاع</button>
-          <button data-action="use">استفاده از ابزار</button>
+      <div class="arena-wrap">
+        <div class="arena" id="arena" aria-label="نقشه دوبعدی از نمای بالا">
+          <div class="wall wall-top"></div><div class="wall wall-bottom"></div>
+          <div class="wall wall-left"></div><div class="wall wall-right"></div>
+          <div class="crate c1"></div><div class="crate c2"></div><div class="crate c3"></div><div class="crate c4"></div>
+          <div class="crate c5"></div><div class="crate c6"></div><div class="barrel b1"></div><div class="barrel b2"></div>
+          <div class="midline"></div><div class="map-label ct-label">CT BASE</div><div class="map-label t-label">T BASE</div>
+          <div id="playersOnMap"></div><div id="effects"></div>
         </div>
-        <p class="muted">هر دو هم‌تیمی انتخاب خود را ثبت می‌کنند؛ سپس تصمیم‌ها با هم اجرا می‌شوند.</p>
       </div>
-      <div class="panel">
-        <h2>گزارش مسابقه</h2>
-        <div id="log" class="log"></div>
+      <div class="room-strip"><span>کد اتاق: <b id="roomLabel">------</b></span><button id="copyRoom" type="button">کپی کد</button><span id="roleLabel">بازیکن</span></div>
+      <div id="spectatorTools" class="panel hidden"><b>حالت تماشا</b><p>تماشاگر در بازی دخالت نمی‌کند. بازیکنی را برای دنبال‌کردن انتخاب کن:</p><select id="watchTarget"></select></div>
+      <div class="panel buy-panel" id="buyPanel">
+        <div class="panel-heading"><h2>فروشگاه اسلحه و تجهیزات</h2><strong id="myMoney">800$</strong></div>
+        <p class="muted">در شروع اسلحه پیش‌فرض نداری؛ با پول اولیه اسلحه دلخواهت را بخر.</p>
+        <div id="shop"></div><div class="stats" id="myStats">در حال دریافت اطلاعات...</div>
       </div>
+      <div class="panel turn-panel">
+        <div class="panel-heading"><h2>فرمان‌های نوبت</h2><span id="turnBadge">نوبت CT</span></div>
+        <p id="turnText">منتظر بازیکنان...</p>
+        <label for="target">انتخاب هدف</label><select id="target"></select>
+        <div class="actions">
+          <button data-action="shoot" class="shoot">◎<span>شلیک</span></button>
+          <button data-action="aim" class="aim">⌖<span>نشانه‌گیری</span></button>
+          <button data-action="guard" class="guard">⬡<span>دفاع</span></button>
+          <button data-action="use" class="use">▣<span>استفاده از ابزار</span></button>
+        </div>
+        <p class="muted">هر دو هم‌تیمی انتخاب خود را ثبت می‌کنند؛ سپس حرکت‌هایشان هم‌زمان اجرا می‌شود.</p>
+      </div>
+      <div class="panel"><h2>بازیکنان و وضعیت</h2><div id="players" class="players"></div></div>
+      <div class="panel"><h2>گزارش مسابقه</h2><div id="log" class="log"></div></div>
     </section>
-    <div id="toast" role="status"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
   </main>
   <script src="/app.js"></script>
 </body>
