@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>HMP MINI CS</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">HMP <span>MINI CS</span></div>
+    <div class="subtitle">بازی تاکتیکی نوبتی ۲ در برابر ۲</div>
+  </header>
+
+  <main>
+    <section id="home" class="panel">
+      <h1>به میدان خوش آمدی</h1>
+      <p>چهار بازیکن، دو تیم، تصمیم‌های هم‌زمان.</p>
+      <label>نام بازیکن</label>
+      <input id="playerName" maxlength="18" placeholder="نام داخل بازی">
+      <button id="quickJoin" class="primary">ورود به مسابقه آنلاین</button>
+      <div class="divider">یا</div>
+      <label>کد اتاق</label>
+      <input id="roomCode" maxlength="6" placeholder="مثلاً A1B2C3">
+      <button id="joinRoom">ورود به اتاق</button>
+      <p class="muted">نسخه آزمایشی؛ برای شروع به چهار بازیکن نیاز است.</p>
+    </section>
+
+    <section id="game" class="hidden">
+      <div class="scorebar">
+        <span>CT <b id="ctScore">0</b></span>
+        <span id="roundLabel">راند ۱</span>
+        <span>T <b id="tScore">0</b></span>
+      </div>
+      <div class="panel">
+        <div class="row"><strong>اتاق: <span id="roomLabel">---</span></strong><span id="phaseLabel">مرحله خرید</span></div>
+        <h2>بازیکنان</h2>
+        <div id="players" class="players"></div>
+      </div>
+
+      <div class="panel">
+        <h2>فروشگاه تجهیزات</h2>
+        <div id="shop"></div>
+        <div class="stats" id="myStats">در حال دریافت اطلاعات...</div>
+      </div>
+
+      <div class="panel">
+        <h2>نوبت تیم</h2>
+        <p id="turnText">منتظر بازیکنان...</p>
+        <label>هدف</label>
+        <select id="target"></select>
+        <div class="actions">
+          <button data-action="shoot">شلیک</button>
+          <button data-action="aim">نشانه‌گیری</button>
+          <button data-action="guard">دفاع</button>
+          <button data-action="use">استفاده از ابزار</button>
+        </div>
+        <p class="muted">هر دو هم‌تیمی انتخاب خود را ثبت می‌کنند؛ سپس تصمیم‌ها با هم اجرا می‌شوند.</p>
+      </div>
+      <div class="panel">
+        <h2>گزارش مسابقه</h2>
+        <div id="log" class="log"></div>
+      </div>
+    </section>
+    <div id="toast" role="status"></div>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
