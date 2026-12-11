@@ -17,16 +17,16 @@ const GUNS = {
   "USP-S": { price: 200, damage: 28, ammo: 12, accuracy: 90 },
   "Desert Eagle": { price: 700, damage: 52, ammo: 7, accuracy: 70 },
   "MAC-10": { price: 1050, damage: 18, ammo: 30, accuracy: 75 },
-  "MP5": { price: 1250, damage: 22, ammo: 30, accuracy: 85 },
-  "UMP-45": { price: 1200, damage: 26, ammo: 25, accuracy: 80 },
+  "MP5-SD": { price: 1250, damage: 22, ammo: 30, accuracy: 85 },
+  "P90": { price: 2350, damage: 25, ammo: 50, accuracy: 86 },
   "Galil AR": { price: 1800, damage: 27, ammo: 35, accuracy: 82 },
   "FAMAS": { price: 2050, damage: 29, ammo: 25, accuracy: 86 },
   "AK-47": { price: 2700, damage: 36, ammo: 30, accuracy: 85 },
   "M4A1-S": { price: 2900, damage: 32, ammo: 20, accuracy: 92 },
+  "AUG": { price: 3300, damage: 34, ammo: 30, accuracy: 90 },
   "SSG 08": { price: 3000, damage: 55, ammo: 10, accuracy: 90 },
   "AWP": { price: 4750, damage: 90, ammo: 5, accuracy: 95 },
-  "Nova": { price: 1200, damage: 45, ammo: 8, accuracy: 60 },
-  "XM1014": { price: 2000, damage: 50, ammo: 7, accuracy: 65 }
+  "Nova": { price: 1200, damage: 45, ammo: 8, accuracy: 60 }
 };
 const EQUIPMENT = {
   "Armor": { price: 650 }, "Helmet": { price: 350 }, "Smoke": { price: 300 },
@@ -38,12 +38,12 @@ function publicRoom(room) {
     id: p.id, name: p.name, team: p.team, hp: p.hp, money: p.money,
     gun: p.gun, ammo: p.ammo, maxAmmo: p.maxAmmo, armor: p.armor,
     helmet: p.helmet, equipment: p.equipment, ready: p.ready, alive: p.hp > 0,
-    // Fixed tactical formation: teams face each other from opposite sides.
-    x: p.team === "CT" ? 23 : 77,
-    y: index % 2 === 0 ? 34 : 67
+    // Tactical 3/4-view formation around the two desert bomb sites.
+    x: p.team === "CT" ? (index % 2 ? 28 : 19) : (index % 2 ? 81 : 72),
+    y: index % 2 === 0 ? 37 : 68
   }));
   return {
-    id: room.id, phase: room.phase, round: room.round, score: room.score,
+    id: room.id, map: "HMP DESERT ARENA", phase: room.phase, round: room.round, score: room.score,
     activeTeam: room.activeTeam, turnNumber: room.turnNumber,
     players, spectators: [...room.spectators.values()].map(s => ({ id: s.id, name: s.name })),
     log: room.log.slice(-10), lastEvents: room.lastEvents
@@ -69,7 +69,7 @@ function addPlayer(room, socket, name) {
   const player = {
     id: socket.id, name: String(name || "Player").slice(0, 18), team: assignTeam(room),
     hp: 100, money: 800, gun: null, ammo: 0, maxAmmo: 0,
-    armor: false, helmet: false, equipment: [], ready: false
+    armor: false, helmet: false, equipment: [], ready: false, aimed: false
   };
   room.players.set(socket.id, player);
   socket.join(room.id); socket.data.roomId = room.id; socket.data.role = "player";
@@ -122,6 +122,7 @@ io.on("connection", socket => {
     const entry = catalog[item];
     if (!entry) return socket.emit("error:message", "این وسیله در فروشگاه وجود ندارد.");
     if (kind === "equipment" && ((item === "Armor" && p.armor) || (item === "Helmet" && p.helmet))) return socket.emit("error:message", "این وسیله را قبلاً خریده‌ای.");
+    if (kind !== "equipment" && p.gun === item) return socket.emit("error:message", "این اسلحه را همین حالا در اختیار داری.");
     if (p.money < entry.price) return socket.emit("error:message", "پول کافی نداری.");
     p.money -= entry.price;
     if (kind === "equipment") {
@@ -144,6 +145,7 @@ io.on("connection", socket => {
     if (!p || p.team !== room.activeTeam) return socket.emit("error:message", "الان نوبت تیم شما نیست.");
     if (!p.gun && action === "shoot") return socket.emit("error:message", "برای شلیک اول باید از فروشگاه اسلحه بخری.");
     if (!p.gun && action === "aim") return socket.emit("error:message", "برای نشانه‌گیری اول باید اسلحه بخری.");
+    if (action === "use" && !p.gun && !p.equipment.length) return socket.emit("error:message", "برای استفاده، ابتدا اسلحه یا تجهیزات بخر.");
     if (!p || p.ready) return;
     if (!["shoot", "aim", "guard", "use"].includes(action)) return;
     if (room.phase === "buy") room.phase = "playing";
@@ -177,15 +179,17 @@ function resolveTeamTurn(room) {
       if (!target || !player.gun) continue;
       if (player.ammo <= 0) { room.log.push(`${player.name} خشاب خالی دارد.`); events.push({ type: "empty", playerId: player.id }); continue; }
       const gun = GUNS[player.gun]; player.ammo--;
-      const damage = Math.max(5, Math.round(gun.damage * (gun.accuracy / 100)));
+      const damage = Math.max(5, Math.round(gun.damage * (gun.accuracy / 100) * (player.aimed ? 1.25 : 1)));
+      player.aimed = false;
       const reduced = target.armor ? Math.round(damage * 0.7) : damage;
       target.hp = Math.max(0, target.hp - reduced);
       room.log.push(`${player.name} با ${player.gun} به ${target.name} آسیب ${reduced} وارد کرد.`);
       events.push({ type: "shoot", playerId: player.id, targetId: target.id, gun: player.gun, damage: reduced });
     } else if (choice.action === "aim") {
-      room.log.push(`${player.name} برای نوبت بعد نشانه‌گیری کرد.`); events.push({ type: "aim", playerId: player.id });
+      player.aimed = true;
+      room.log.push(`${player.name} برای شلیک بعدی نشانه‌گیری کرد.`); events.push({ type: "aim", playerId: player.id });
     } else if (choice.action === "guard") {
-      player.hp = Math.min(100, player.hp + 8); room.log.push(`${player.name} حالت دفاعی گرفت.`);
+      player.hp = Math.min(100, player.hp + (player.armor ? 12 : 8)); room.log.push(`${player.name} حالت دفاعی گرفت.`);
       events.push({ type: "guard", playerId: player.id });
     } else if (choice.action === "use") {
       const item = player.equipment.pop();
@@ -211,7 +215,7 @@ function resolveTeamTurn(room) {
     room.score[winningTeam]++; room.log.push(`تیم ${winningTeam} برنده راند شد.`); room.round++;
     if (room.round > 8) { room.phase = "finished"; room.log.push("مسابقه تمام شد!"); }
     else {
-      for (const p of room.players.values()) { p.hp = 100; p.money += 800; p.armor = false; p.helmet = false; p.equipment = []; p.ready = false; }
+      for (const p of room.players.values()) { p.hp = 100; p.money += 800; p.armor = false; p.helmet = false; p.equipment = []; p.ready = false; p.aimed = false; }
       room.activeTeam = "CT"; room.phase = "buy"; room.log.push("راند جدید شروع شد؛ برای خرید اسلحه فرصت دارید.");
     }
   } else { room.activeTeam = enemyTeam; room.log.push(`نوبت تیم ${enemyTeam} است.`); }
