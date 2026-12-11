@@ -17,15 +17,11 @@ const GUNS = {
   "Glock-18": { price: 200, damage: 22, ammo: 20, accuracy: 80 },
   "USP-S": { price: 200, damage: 28, ammo: 12, accuracy: 90 },
   "Desert Eagle": { price: 700, damage: 52, ammo: 7, accuracy: 70 },
-  "MAC-10": { price: 1050, damage: 18, ammo: 30, accuracy: 75 },
   "MP5-SD": { price: 1250, damage: 22, ammo: 30, accuracy: 85 },
   "P90": { price: 2350, damage: 25, ammo: 50, accuracy: 86 },
-  "Galil AR": { price: 1800, damage: 27, ammo: 35, accuracy: 82 },
   "FAMAS": { price: 2050, damage: 29, ammo: 25, accuracy: 86 },
   "AK-47": { price: 2700, damage: 36, ammo: 30, accuracy: 85 },
   "M4A1-S": { price: 2900, damage: 32, ammo: 20, accuracy: 92 },
-  "AUG": { price: 3300, damage: 34, ammo: 30, accuracy: 90 },
-  "SSG 08": { price: 3000, damage: 55, ammo: 10, accuracy: 90 },
   "AWP": { price: 4750, damage: 90, ammo: 5, accuracy: 95 },
   "Nova": { price: 1200, damage: 45, ammo: 8, accuracy: 60 }
 };
