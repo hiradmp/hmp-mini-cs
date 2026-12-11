@@ -2,12 +2,13 @@ const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 const crypto = require("crypto");
+const path = require("path");
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
 const PORT = process.env.PORT || 3000;
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "public")));
 app.get("/health", (_req, res) => res.json({ ok: true, game: "HMP MINI CS" }));
 
 // Prototype state is in memory. Add a database and Telegram initData validation before production.
@@ -91,27 +92,59 @@ function startIfFull(room) {
 io.on("connection", socket => {
   socket.emit("hello", { guns: GUNS, equipment: EQUIPMENT });
 
-  socket.on("queue:join", ({ name } = {}) => {
+  socket.on("queue:join", ({ name } = {}, ack) => {
     let room = [...rooms.values()].find(r => r.players.size < 4 && r.phase !== "finished");
     if (!room) room = makeRoom();
-    if (room.players.has(socket.id) || room.spectators.has(socket.id)) return;
-    if (!addPlayer(room, socket, name)) return socket.emit("error:message", "ظرفیت بازیکنان این اتاق تکمیل است.");
+    if (room.players.has(socket.id) || room.spectators.has(socket.id)) {
+      if (typeof ack === "function") ack({ error: "تو از قبل داخل یک اتاق هستی." });
+      return;
+    }
+    if (!addPlayer(room, socket, name)) {
+      const message = "ظرفیت بازیکنان این اتاق تکمیل است.";
+      socket.emit("error:message", message);
+      if (typeof ack === "function") ack({ error: message });
+      return;
+    }
     startIfFull(room);
+    if (typeof ack === "function") ack({ ok: true, roomId: room.id });
   });
 
-  socket.on("room:join", ({ roomId, name } = {}) => {
+  socket.on("room:join", ({ roomId, name } = {}, ack) => {
     const room = rooms.get(String(roomId || "").toUpperCase());
-    if (!room || room.players.size >= 4) return socket.emit("error:message", "اتاق پیدا نشد یا ظرفیت بازیکنان آن تکمیل است.");
-    if (room.players.has(socket.id) || room.spectators.has(socket.id)) return;
+    if (!room || room.players.size >= 4) {
+      const message = "اتاق پیدا نشد یا ظرفیت بازیکنان آن تکمیل است.";
+      socket.emit("error:message", message);
+      if (typeof ack === "function") ack({ error: message });
+      return;
+    }
+    if (room.players.has(socket.id) || room.spectators.has(socket.id)) {
+      if (typeof ack === "function") ack({ error: "تو از قبل داخل یک اتاق هستی." });
+      return;
+    }
     addPlayer(room, socket, name); startIfFull(room);
+    if (typeof ack === "function") ack({ ok: true, roomId: room.id });
   });
 
-  socket.on("spectate:join", ({ roomId, name } = {}) => {
+  socket.on("spectate:join", ({ roomId, name } = {}, ack) => {
     const room = rooms.get(String(roomId || "").toUpperCase());
-    if (!room) return socket.emit("error:message", "اتاقی با این کد پیدا نشد.");
-    if (room.players.has(socket.id) || room.spectators.has(socket.id)) return;
-    if (!addSpectator(room, socket, name)) return socket.emit("error:message", "ظرفیت ۲۰ تماشاگر این اتاق تکمیل است.");
+    if (!room) {
+      const message = "اتاقی با این کد پیدا نشد.";
+      socket.emit("error:message", message);
+      if (typeof ack === "function") ack({ error: message });
+      return;
+    }
+    if (room.players.has(socket.id) || room.spectators.has(socket.id)) {
+      if (typeof ack === "function") ack({ error: "تو از قبل داخل یک اتاق هستی." });
+      return;
+    }
+    if (!addSpectator(room, socket, name)) {
+      const message = "ظرفیت ۲۰ تماشاگر این اتاق تکمیل است.";
+      socket.emit("error:message", message);
+      if (typeof ack === "function") ack({ error: message });
+      return;
+    }
     sendRoom(room);
+    if (typeof ack === "function") ack({ ok: true, roomId: room.id });
   });
 
   socket.on("buy", ({ item, kind } = {}) => {
