@@ -1,23 +1,72 @@
 const tg = window.Telegram?.WebApp;
 tg?.ready(); tg?.expand();
-const socket = io();
-let me = null, roomState = null, catalogs = { guns: {}, equipment: {} }, lastEventKey = "", watchId = "";
 const $ = id => document.getElementById(id);
-function toast(message) { $("toast").textContent = message; $("toast").style.display = "block"; clearTimeout(toast.timer); toast.timer = setTimeout(() => $("toast").style.display = "none", 2600); }
+let socket = null;
+let me = null, roomState = null, catalogs = { guns: {}, equipment: {} }, lastEventKey = "", watchId = "";
+let joinInProgress = false;
+function toast(message) {
+  const box = $("toast");
+  if (!box) { window.alert(message); return; }
+  box.textContent = message; box.style.display = "block";
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => box.style.display = "none", 4000);
+}
+function emitJoin(eventName, payload) {
+  if (joinInProgress) return toast("درخواست ورود در حال بررسی است؛ کمی صبر کن.");
+  if (!socket) return toast("ارتباط بازی بارگذاری نشده؛ صفحه را تازه‌سازی کن.");
+  joinInProgress = true;
+  const buttons = [$("quickJoin"), $("joinRoom"), $("watchRoom")].filter(Boolean);
+  buttons.forEach(b => b.disabled = true);
+  let finished = false;
+  let waitTimer = null;
+  const finish = () => { if (finished) return; finished = true; if (waitTimer) clearTimeout(waitTimer); joinInProgress = false; buttons.forEach(b => b.disabled = false); };
+  const send = () => {
+    if (finished || !socket.connected) return;
+    socket.timeout(10000).emit(eventName, payload, (err, response) => {
+      if (err) { finish(); toast("پاسخی از سرور نگرفتیم. وضعیت سرویس Render را بررسی کن."); return; }
+      if (response?.error) { finish(); toast(response.error); return; }
+      if (response?.ok) toast(`وارد اتاق ${response.roomId} شدی.`);
+      // On success, room:update switches the screen. Keep a short fallback in case that event is delayed.
+      setTimeout(() => { if (!roomState) finish(); }, 1200);
+    });
+  };
+  if (socket.connected) send();
+  else {
+    toast("داریم به سرور وصل می‌شویم؛ ورود به‌محض اتصال انجام می‌شود...");
+    const onConnect = () => { socket.off("connect", onConnect); send(); };
+    socket.on("connect", onConnect);
+    waitTimer = setTimeout(() => { socket.off("connect", onConnect); finish(); toast("اتصال به سرور برقرار نشد. صفحه را تازه‌سازی کن."); }, 15000);
+  }
+}
+try {
+  if (typeof window.io !== "function") throw new Error("Socket.IO client script did not load");
+  socket = window.io({ transports: ["websocket", "polling"], reconnection: true, timeout: 10000 });
+  socket.on("connect", () => toast("اتصال برقرار شد؛ می‌توانی وارد بازی شوی."));
+  socket.on("connect_error", () => toast("اتصال به سرور برقرار نشد. سرویس Render یا اینترنت را بررسی کن."));
+  socket.on("disconnect", () => toast("اتصال قطع شد؛ در حال تلاش برای اتصال دوباره..."));
+} catch (error) {
+  console.error(error);
+  window.addEventListener("load", () => toast("فایل ارتباط بازی بارگذاری نشده است. صفحه را تازه‌سازی کن یا سرویس Render را بررسی کن."));
+}
 function getName() { return $("playerName").value.trim() || tg?.initDataUnsafe?.user?.first_name || "Player"; }
-$("quickJoin").onclick = () => socket.emit("queue:join", { name: getName() });
-$("joinRoom").onclick = () => socket.emit("room:join", { name: getName(), roomId: $("roomCode").value.trim() });
-$("watchRoom").onclick = () => socket.emit("spectate:join", { name: getName(), roomId: $("roomCode").value.trim() });
+$("quickJoin").type = "button";
+$("joinRoom").type = "button";
+$("watchRoom").type = "button";
+$("quickJoin").addEventListener("click", () => emitJoin("queue:join", { name: getName() }));
+$("joinRoom").addEventListener("click", () => { const roomId = $("roomCode").value.trim().toUpperCase(); if (!roomId) return toast("اول کد اتاق را وارد کن."); emitJoin("room:join", { name: getName(), roomId }); });
+$("watchRoom").addEventListener("click", () => { const roomId = $("roomCode").value.trim().toUpperCase(); if (!roomId) return toast("اول کد اتاق را وارد کن."); emitJoin("spectate:join", { name: getName(), roomId }); });
 $("copyRoom").onclick = async () => { try { await navigator.clipboard.writeText(roomState?.id || ""); toast("کد اتاق کپی شد."); } catch { toast(`کد اتاق: ${roomState?.id || ""}`); } };
 $("watchTarget").onchange = e => { watchId = e.target.value; renderMap(); };
-socket.on("hello", data => { catalogs = data; renderShop(); });
-socket.on("error:message", toast);
-socket.on("room:update", state => {
-  roomState = state;
-  me = state.players.find(p => p.id === socket.id) || null;
-  $("home").classList.add("hidden"); $("game").classList.remove("hidden");
-  renderRoom(); playNewEvents(state);
-});
+if (socket) {
+  socket.on("hello", data => { catalogs = data; renderShop(); });
+  socket.on("error:message", message => { joinInProgress = false; [$("quickJoin"), $("joinRoom"), $("watchRoom")].filter(Boolean).forEach(b => b.disabled = false); toast(message); });
+  socket.on("room:update", state => {
+    roomState = state;
+    me = state.players.find(p => p.id === socket.id) || null;
+    $("home").classList.add("hidden"); $("game").classList.remove("hidden");
+    joinInProgress = false;
+    renderRoom(); playNewEvents(state);
+  });
+}
 function renderShop() {
   const groups = [
     ["کلت‌ها", ["Glock-18", "USP-S", "Desert Eagle"]],
