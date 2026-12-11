@@ -19,7 +19,7 @@
       <div class="divider">یا ورود با کد اتاق</div>
       <label for="roomCode">کد اتاق</label><input id="roomCode" maxlength="6" placeholder="مثلاً A1B2C3">
       <div class="join-buttons"><button id="joinRoom">ورود به‌عنوان بازیکن</button><button id="watchRoom">تماشای مسابقه</button></div>
-      <p class="muted">هر اتاق ۴ بازیکن و حداکثر ۲۰ تماشاگر دارد.</p>
+      <p class="muted">هر اتاق ۴ بازیکن و حداکثر ۲۰ تماشاگر دارد؛ نقشه اختصاصی HMP DESERT ARENA.</p>
     </section>
 
     <section id="game" class="hidden">
@@ -31,12 +31,14 @@
         <div class="spectator-count">◉ <b id="spectatorCount">0 / 20</b></div>
       </div>
       <div class="arena-wrap">
-        <div class="arena" id="arena" aria-label="نقشه دوبعدی از نمای بالا">
-          <div class="wall wall-top"></div><div class="wall wall-bottom"></div>
-          <div class="wall wall-left"></div><div class="wall wall-right"></div>
-          <div class="crate c1"></div><div class="crate c2"></div><div class="crate c3"></div><div class="crate c4"></div>
-          <div class="crate c5"></div><div class="crate c6"></div><div class="barrel b1"></div><div class="barrel b2"></div>
-          <div class="midline"></div><div class="map-label ct-label">CT BASE</div><div class="map-label t-label">T BASE</div>
+        <div class="arena desert-arena" id="arena" aria-label="نقشه ایزومتریک HMP Desert Arena">
+          <div class="map-title" id="mapName">HMP DESERT ARENA</div>
+          <div class="map-floor"></div><div class="outer-wall north"></div><div class="outer-wall south"></div>
+          <div class="site site-a"><b>A</b><small>BOMB SITE</small></div><div class="site site-b"><b>B</b><small>BOMB SITE</small></div>
+          <div class="cover-block cb1"></div><div class="cover-block cb2"></div><div class="cover-block cb3"></div><div class="cover-block cb4"></div>
+          <div class="cover-block cb5"></div><div class="cover-block cb6"></div><div class="sand-barrel sb1"></div><div class="sand-barrel sb2"></div><div class="sand-barrel sb3"></div>
+          <div class="lane lane-mid"></div><div class="lane lane-top"></div><div class="lane lane-bottom"></div>
+          <div class="map-label ct-label">CT SPAWN</div><div class="map-label t-label">T SPAWN</div>
           <div id="playersOnMap"></div><div id="effects"></div>
         </div>
       </div>

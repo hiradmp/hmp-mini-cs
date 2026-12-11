@@ -21,12 +21,12 @@ socket.on("room:update", state => {
 function renderShop() {
   const groups = [
     ["کلت‌ها", ["Glock-18", "USP-S", "Desert Eagle"]],
-    ["مسلسل‌های سبک", ["MAC-10", "MP5", "UMP-45"]],
-    ["تفنگ‌های تهاجمی", ["Galil AR", "FAMAS", "AK-47", "M4A1-S"]],
-    ["اسنایپرها", ["SSG 08", "AWP"]], ["شاتگان‌ها", ["Nova", "XM1014"]]
+    ["مسلسل‌های سبک", ["MAC-10", "MP5-SD", "P90"]],
+    ["تفنگ‌های تهاجمی", ["Galil AR", "FAMAS", "AK-47", "M4A1-S", "AUG"]],
+    ["اسنایپرها", ["SSG 08", "AWP"]], ["شاتگان‌ها", ["Nova"]]
   ];
   let html = groups.map(([title, names]) => `<div class="shopgroup"><h3>${title}</h3><div class="shopgrid">${names.map(n => {
-    const g = catalogs.guns[n]; const slug = weaponAsset(n); return `<button class="shopitem" data-buy="gun" data-name="${n}"><img class="shop-weapon" src="/assets/weapons/${slug}.png" alt=""><span><strong>${n}</strong><small>${g?.price || 0}$ · آسیب ${g?.damage || 0}</small></span></button>`;
+    const g = catalogs.guns[n]; const slug = weaponAsset(n); return `<button class="shopitem" data-buy="gun" data-name="${n}"><img class="shop-weapon" src="/assets/weapons/${slug}.${["aug","p90"].includes(slug) ? "svg" : "png"}" alt=""><span><strong>${n}</strong><small>${g?.price || 0}$ · آسیب ${g?.damage || 0}</small></span></button>`;
   }).join("")}</div></div>`).join("");
   html += `<div class="shopgroup"><h3>تجهیزات</h3><div class="shopgrid">${Object.entries(catalogs.equipment).map(([n, g]) => `<button class="shopitem" data-buy="equipment" data-name="${n}"><strong>${n}</strong><small>${g.price}$</small></button>`).join("")}</div></div>`;
   $("shop").innerHTML = html;
@@ -34,6 +34,7 @@ function renderShop() {
 }
 function renderRoom() {
   $("roomLabel").textContent = roomState.id;
+  const mapName = document.getElementById("mapName"); if (mapName) mapName.textContent = roomState.map || "HMP DESERT ARENA";
   $("ctScore").textContent = roomState.score.CT; $("tScore").textContent = roomState.score.T;
   $("roundLabel").textContent = `راند ${Math.min(roomState.round, 8)} از ۸`;
   $("phaseLabel").textContent = roomState.phase === "finished" ? "مسابقه تمام شد" : roomState.phase === "buy" ? "مرحله خرید" : "مرحله نبرد";
@@ -65,7 +66,7 @@ function renderRoom() {
   renderMap();
 }
 function weaponAsset(name) {
-  const map = {"Glock-18":"glock-18", "USP-S":"usp-s", "Desert Eagle":"desert-eagle", "MAC-10":"mac-10", "MP5":"mp5", "UMP-45":"ump-45", "Galil AR":"galil-ar", "FAMAS":"famas", "AK-47":"ak-47", "M4A1-S":"m4a1-s", "SSG 08":"ssg-08", "AWP":"awp", "Nova":"nova", "XM1014":"xm1014"};
+  const map = {"Glock-18":"glock-18", "USP-S":"usp-s", "Desert Eagle":"desert-eagle", "MAC-10":"mac-10", "MP5-SD":"mp5-sd", "P90":"p90", "Galil AR":"galil-ar", "FAMAS":"famas", "AK-47":"ak-47", "M4A1-S":"m4a1-s", "AUG":"aug", "SSG 08":"ssg-08", "AWP":"awp", "Nova":"nova"};
   return map[name] || "glock-18";
 }
 function renderMap() {
@@ -77,11 +78,13 @@ function renderMap() {
     const selected = !me && watchId === p.id;
     const cls = `soldier ${p.team === "T" ? "t" : "ct"}${selected ? " watched" : ""}`;
     const character = p.team === "CT" ? (slot % 2 ? "ct-mask" : "ct-helmet") : (slot % 2 ? "t-headband" : "t-scarf");
-    const gun = p.gun ? `<img class="weapon weapon-sprite" src="/assets/weapons/${weaponAsset(p.gun)}.png" alt="${escapeHtml(p.gun)}" title="${escapeHtml(p.gun)}">` : `<span class="gun-label">بدون اسلحه</span>`;
+    const ext = ["aug","p90"].includes(weaponAsset(p.gun)) ? "svg" : "png";
+    const gun = p.gun ? `<img class="weapon weapon-sprite" src="/assets/weapons/${weaponAsset(p.gun)}.${ext}" alt="${escapeHtml(p.gun)}" title="${escapeHtml(p.gun)}">` : `<span class="gun-label">بدون اسلحه</span>`;
     const direction = p.team === "T" ? " t-facing" : "";
     return `<div class="${cls}${direction}" data-player="${p.id}" style="left:${p.x}%;top:${p.y}%"><span class="soldier-name">${escapeHtml(p.name)}</span><div class="health"><i style="width:${Math.max(0, p.hp)}%"></i></div><img class="character-sprite" src="/assets/characters/${character}.png" alt="${p.team} soldier">${gun}</div>`;
   }).join("");
-  if (!me && watchId) { const watched = $("playersOnMap").querySelector(`[data-player="${watchId}"]`); if (watched) watched.style.filter = "drop-shadow(0 0 7px #fff)"; }
+  if (!me && watchId) { const watched = $("playersOnMap").querySelector(`[data-player="${watchId}"]`); if (watched) { watched.classList.add("watched"); watched.style.filter = "drop-shadow(0 0 7px #fff) drop-shadow(0 0 9px #57c8ff)"; } }
+  if (!me) $("playersOnMap").querySelectorAll("[data-player]").forEach(el => el.addEventListener("click", () => { watchId = el.dataset.player; $("watchTarget").value = watchId; renderMap(); }));
 }
 function playNewEvents(state) {
   const key = `${state.turnNumber}:${JSON.stringify(state.lastEvents || [])}`;
@@ -123,3 +126,6 @@ function sound(type, gun = "") {
   } catch (_) { /* Audio is optional; the game remains playable if blocked by the browser. */ }
 }
 function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// Graceful fallback if a custom sprite is unavailable on a host.
+document.addEventListener("error", e => { if (e.target?.tagName === "IMG" && /\/assets\//.test(e.target.src)) { e.target.classList.add("asset-missing"); } }, true);
