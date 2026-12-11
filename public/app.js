@@ -139,8 +139,12 @@ function renderMap() {
     const gun = slug
       ? `<img class="weapon weapon-sprite" src="/assets/weapons/${slug}.${ext}" alt="${escapeHtml(p.gun)}" title="${escapeHtml(p.gun)}" onerror="this.classList.add('asset-failed');this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><span class="weapon-fallback hidden">${escapeHtml(p.gun)}</span>`
       : `<span class="gun-label">بدون اسلحه</span>`;
-    const direction = team === "T" ? " t-facing" : "";
-    return `<div class="${cls}${direction}" data-player="${escapeHtml(p.id)}" style="left:${Number(p.x) || 50}%;top:${Number(p.y) || 50}%"><span class="soldier-name">${escapeHtml(p.name)}</span><div class="health"><i style="width:${Math.max(0, Math.min(100, Number(p.hp) || 0))}%"></i></div><img class="character-sprite" src="/assets/characters/${character}.png" alt="${team} soldier" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><div class="character-fallback hidden ${team.toLowerCase()}"><i></i><b></b></div>${gun}</div>`;
+    // Fixed mirrored spawn lanes: both teams stand directly opposite one another.
+    // Slot positions are paired vertically so every CT has a clear opposing T lane.
+    const laneY = slot % 2 === 0 ? 39 : 65;
+    const laneX = team === "CT" ? 21 : 79;
+    const direction = team === "T" ? " t-facing" : " ct-facing";
+    return `<div class="${cls}${direction}" data-player="${escapeHtml(p.id)}" style="left:${laneX}%;top:${laneY}%"><span class="soldier-name">${escapeHtml(p.name)}</span><div class="health"><i style="width:${Math.max(0, Math.min(100, Number(p.hp) || 0))}%"></i></div><img class="character-sprite" src="/assets/characters/${character}.png" alt="${team} soldier" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><div class="character-fallback hidden ${team.toLowerCase()}"><i></i><b></b></div>${gun}</div>`;
   }).join("");
   if (!me && watchId) {
     const watched = $("playersOnMap").querySelector(`[data-player="${CSS.escape(watchId)}"]`);

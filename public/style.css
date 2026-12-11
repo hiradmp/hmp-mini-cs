@@ -49,3 +49,51 @@
 .character-fallback b{position:absolute;width:75%;height:12px;left:12%;top:20px;border-radius:5px;background:#1a222b}
 .weapon-fallback{position:absolute;z-index:9;left:48%;top:48%;transform:translate(-50%,-50%);padding:2px 5px;background:#18222d;color:#fff;border:1px solid #e4c27a;border-radius:4px;font-size:8px;white-space:nowrap}
 .hidden{display:none!important}
+
+/* STAGE 1 — clean head-to-head 2.5D arena layout */
+.arena.desert-arena{
+  aspect-ratio:1.75/1; min-height:270px; overflow:hidden;
+  background:linear-gradient(180deg,#d9c79f 0%,#c9ad7b 48%,#a8895c 100%);
+  box-shadow:inset 0 0 55px #4e382766;
+}
+.map-floor{
+  inset:8% 6%;
+  transform:perspective(900px) rotateX(9deg) scaleY(.96);
+  transform-origin:center center;
+  background:
+    repeating-linear-gradient(0deg,#ffffff0a 0 1px,transparent 1px 28px),
+    repeating-linear-gradient(90deg,#59472a0b 0 1px,transparent 1px 28px),
+    linear-gradient(145deg,#e1cca0 0%,#c9ae7e 55%,#b39362 100%);
+  border:7px solid #806746;
+  box-shadow:0 12px 0 #59452e,0 19px 25px #34231377,inset 0 0 28px #71553233;
+}
+.outer-wall{height:7%;border-color:#e0d0ad;box-shadow:0 7px 0 #514535,0 10px 12px #0005}
+.outer-wall.north{left:8%;right:8%;top:8%}
+.outer-wall.south{left:8%;right:8%;bottom:8%}
+/* The central firing corridor stays completely clear. A/B markers sit off the two paired lanes. */
+.site{width:10%;height:15%;background:#806a4840;border-width:2px;z-index:2;opacity:.82}
+.site-a{left:8%;top:18%}.site-b{right:8%;bottom:18%;top:auto}
+.lane{pointer-events:none;border-color:#fff4d044;background:linear-gradient(90deg,#ffffff08,#fff7df18,#ffffff08)}
+.lane-mid{left:22%;right:22%;top:34%;height:36%;border-style:solid;border-width:1px 0}
+.lane-top{left:22%;right:22%;top:25%;height:1px;border:0;border-top:1px dashed #fff4d055;transform:none}
+.lane-bottom{left:22%;right:22%;bottom:25%;height:1px;border:0;border-top:1px dashed #fff4d055;transform:none}
+.ct-label,.t-label{bottom:2%;top:auto;z-index:4}
+.soldier{width:12%;min-width:50px;max-width:86px;filter:drop-shadow(0 5px 3px #0008);z-index:6}
+.character-sprite{max-height:88px;object-fit:contain;object-position:center bottom}
+.soldier.ct .character-sprite{transform:rotateY(0deg)}
+.soldier.t .character-sprite{transform:scaleX(-1)}
+.soldier-name{font-size:clamp(7px,1vw,10px)}
+.health{width:62%;height:5px}
+.weapon-sprite{width:82%;max-height:25px;left:54%;top:48%;}
+.soldier.ct .weapon-sprite{transform:translate(-50%,-50%) rotate(5deg)}
+.soldier.t .weapon-sprite{transform:translate(-50%,-50%) scaleX(-1) rotate(5deg)}
+#playersOnMap,#effects{position:absolute;inset:0;z-index:5;pointer-events:none}
+#playersOnMap [data-player]{pointer-events:auto}
+@media(max-width:520px){
+ .arena.desert-arena{aspect-ratio:1.5/1;min-height:245px}
+ .map-floor{inset:9% 4%;transform:perspective(700px) rotateX(8deg) scaleY(.96)}
+ .soldier{width:14%;min-width:43px;max-width:66px}
+ .character-sprite{max-height:70px}
+ .weapon-sprite{max-height:20px;width:86%}
+ .site{width:9%;height:13%}
+}
