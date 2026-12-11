@@ -136,8 +136,11 @@ function renderMap() {
       : (stableSlot ? "t-headband" : "t-scarf");
     const slug = p.gun ? weaponAsset(p.gun) : "";
     const ext = ["aug", "p90"].includes(slug) ? "svg" : "png";
+    const weaponKind = ["usp-s", "glock-18", "desert-eagle"].includes(slug) ? "pistol"
+      : ["awp", "ssg-08"].includes(slug) ? "sniper"
+      : slug === "nova" ? "shotgun" : "rifle";
     const gun = slug
-      ? `<img class="weapon weapon-sprite" src="/assets/weapons/${slug}.${ext}" alt="${escapeHtml(p.gun)}" title="${escapeHtml(p.gun)}" onerror="this.classList.add('asset-failed');this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><span class="weapon-fallback hidden">${escapeHtml(p.gun)}</span>`
+      ? `<img class="weapon weapon-sprite weapon-${weaponKind} weapon-${slug}" src="/assets/weapons/${slug}.${ext}" alt="${escapeHtml(p.gun)}" title="${escapeHtml(p.gun)}" draggable="false" onerror="this.classList.add('asset-failed');this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><span class="weapon-fallback hidden">${escapeHtml(p.gun)}</span>`
       : `<span class="gun-label">بدون اسلحه</span>`;
     // Fixed mirrored spawn lanes: both teams stand directly opposite one another.
     // Slot positions are paired vertically so every CT has a clear opposing T lane.

@@ -16,7 +16,7 @@
 .soldier{width:16%;min-width:64px;max-width:118px;z-index:5;filter:drop-shadow(0 5px 4px #0008)}
 .character-sprite{display:block;width:100%;height:auto;max-height:142px;object-fit:contain;object-position:center bottom;pointer-events:none;user-select:none}
 .soldier.t .character-sprite{transform:scaleX(-1)}
-.weapon-sprite{position:absolute;z-index:7;width:78%;height:auto;max-height:34px;object-fit:contain;left:48%;top:46%;transform:translate(-50%,-50%) rotate(-7deg);transform-origin:center;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 1px #fff8);pointer-events:none}
+.weapon-sprite{position:absolute;z-index:7;width:82%;height:auto;max-height:38px;object-fit:contain;left:53%;top:47%;transform:translate(-50%,-50%) rotate(-5deg);transform-origin:20% 55%;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 1px #fff8);pointer-events:none}
 .soldier.t .weapon-sprite{transform:translate(-50%,-50%) scaleX(-1) rotate(-7deg)}
 .soldier.action-shoot .weapon-sprite{animation:recoil .22s 2}
 .soldier.action-aim .weapon-sprite{filter:brightness(1.35) drop-shadow(0 2px 2px #000d)}
@@ -219,4 +219,33 @@
  .arena.desert-arena .soldier{width:13%;min-width:40px;max-width:62px}
  .arena.desert-arena .character-sprite{max-height:62px}
  .arena.desert-arena .weapon-sprite{max-height:18px}
+}
+
+
+/* STAGE 6 — hand-aligned weapon mounts for the existing front-facing character sprites */
+.soldier{isolation:isolate}
+.soldier .character-sprite{position:relative;z-index:2}
+.soldier .weapon-sprite{
+  position:absolute; z-index:4; display:block; height:auto; max-height:none;
+  left:50%; top:69%; width:118%; object-fit:contain; object-position:center;
+  transform:translate(-50%,-50%); transform-origin:50% 50%;
+  filter:drop-shadow(0 1px 1px #000e) drop-shadow(0 0 1px #fff5);
+  pointer-events:none; user-select:none;
+}
+.soldier.t .weapon-sprite{transform:translate(-50%,-50%) scaleX(-1)}
+.soldier .weapon-pistol{width:67%; top:68%;}
+.soldier .weapon-rifle{width:116%; top:68%;}
+.soldier .weapon-sniper{width:126%; top:67%;}
+.soldier .weapon-shotgun{width:116%; top:68%;}
+.soldier .weapon-glock-18,.soldier .weapon-usp-s,.soldier .weapon-desert-eagle{width:68%;top:68%;}
+.soldier .weapon-awp,.soldier .weapon-ssg-08{width:126%;top:67%;}
+.soldier .weapon-nova{width:116%;top:68%;}
+.soldier.action-shoot .weapon-sprite{animation:recoil .22s 2}
+.soldier.action-aim .weapon-sprite{filter:brightness(1.25) drop-shadow(0 1px 1px #000e)}
+.soldier.action-equip .weapon-sprite{animation:equip .55s}
+.soldier .muzzle{left:100%;top:64%;z-index:8}
+@media(max-width:520px){
+ .soldier .weapon-sprite{width:124%;top:69%}
+ .soldier .weapon-pistol,.soldier .weapon-glock-18,.soldier .weapon-usp-s,.soldier .weapon-desert-eagle{width:72%;top:68%}
+ .soldier .weapon-sniper,.soldier .weapon-awp,.soldier .weapon-ssg-08{width:132%;top:67%}
 }
