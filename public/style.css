@@ -135,3 +135,52 @@
 .site-a{border-color:#f1bd62}.site-b{border-color:#e98a70}
 .lane-mid{background:linear-gradient(90deg,transparent,#fff8e51c 18%,#fff8e526 50%,#fff8e51c 82%,transparent);border-color:#fff1d033}
 @media(max-width:520px){.side-structure{width:14%;height:14%;}.side-structure small{font-size:4px}.sandbag{height:4%}.supply-crate{width:7%;height:6%}.map-edge-label{letter-spacing:.5px}}
+
+/* STAGE 3 — high-detail desert ground only; keep the central duel lane unobstructed */
+.map-floor{
+  background-color:#c9ae80;
+  background-image:
+    radial-gradient(ellipse at 12% 18%,#f0dfbb88 0 1px,transparent 2px),
+    radial-gradient(ellipse at 24% 72%,#715a3a55 0 1px,transparent 2.5px),
+    radial-gradient(ellipse at 43% 31%,#f4e3bf99 0 1px,transparent 2px),
+    radial-gradient(ellipse at 67% 81%,#80644066 0 1px,transparent 2.5px),
+    radial-gradient(ellipse at 84% 22%,#f4e2bc88 0 1px,transparent 2px),
+    radial-gradient(ellipse at 91% 61%,#6e56364d 0 1px,transparent 2px),
+    repeating-radial-gradient(ellipse at 18% 44%,#8d70471a 0 1px,transparent 2px 9px),
+    repeating-linear-gradient(14deg,transparent 0 18px,#fff4d00c 19px 20px,transparent 21px 38px),
+    repeating-linear-gradient(103deg,transparent 0 31px,#755b3710 32px 33px,transparent 34px 61px),
+    linear-gradient(145deg,#e4d1a8 0%,#d1b98c 38%,#c2a779 70%,#b39363 100%);
+}
+.map-floor:before{
+  inset:2%;opacity:.62;
+  background:
+    radial-gradient(ellipse at 15% 28%,#71583820 0 2%,transparent 2.4%),
+    radial-gradient(ellipse at 78% 68%,#fff0cf33 0 3%,transparent 3.5%),
+    repeating-linear-gradient(22deg,transparent 0 34px,#785d3817 35px 36px,transparent 37px 70px),
+    repeating-linear-gradient(158deg,transparent 0 52px,#f9e8c51c 53px 54px,transparent 55px 100px);
+}
+.floor-detail{z-index:1}
+.sand-ripple{height:5%;width:17%;border-top:2px solid #f6e5c044;border-radius:50%;filter:blur(.2px);opacity:.8}
+.ripple-a{left:10%;top:38%;transform:rotate(12deg)}
+.ripple-b{right:12%;top:70%;transform:rotate(-13deg);width:20%}
+.ripple-c{left:42%;bottom:13%;width:14%;transform:rotate(4deg);opacity:.55}
+.gravel-patch{width:9%;height:5%;border-radius:48%;background:
+  radial-gradient(ellipse at 12% 42%,#65543d99 0 2px,transparent 3px),
+  radial-gradient(ellipse at 29% 68%,#e7d4ae 0 2px,transparent 3px),
+  radial-gradient(ellipse at 47% 25%,#8d7959 0 2px,transparent 3px),
+  radial-gradient(ellipse at 66% 61%,#f0dfbd 0 1.5px,transparent 3px),
+  radial-gradient(ellipse at 83% 38%,#776143aa 0 2px,transparent 3px),
+  radial-gradient(ellipse at 55% 83%,#9a805a 0 1.5px,transparent 3px);opacity:.9}
+.gravel-a{left:18%;top:48%}.gravel-b{right:18%;top:36%}.gravel-c{left:35%;bottom:12%;transform:scale(.8)}.gravel-d{right:34%;top:13%;transform:scale(.72)}
+.footprint-trail{width:8%;height:13%;opacity:.38;background:
+  radial-gradient(ellipse 3px 5px at 28% 12%,#6c5436 90%,transparent 100%),
+  radial-gradient(ellipse 3px 5px at 65% 28%,#6c5436 90%,transparent 100%),
+  radial-gradient(ellipse 3px 5px at 25% 48%,#6c5436 90%,transparent 100%),
+  radial-gradient(ellipse 3px 5px at 62% 65%,#6c5436 90%,transparent 100%),
+  radial-gradient(ellipse 3px 5px at 22% 86%,#6c5436 90%,transparent 100%)}
+.footprints-a{left:28%;top:17%;transform:rotate(-24deg)}.footprints-b{right:29%;bottom:14%;transform:rotate(18deg)}
+.ground-scar{height:1.5%;width:7%;border-top:2px solid #70563877;border-bottom:1px solid #f4e4c044;transform:rotate(-22deg);opacity:.7}
+.scar-a{left:39%;top:22%}.scar-b{right:39%;bottom:23%;transform:rotate(18deg)}.scar-c{left:13%;bottom:38%;width:5%;transform:rotate(35deg)}
+.painted-wear{height:2%;width:5%;border-top:3px solid #e8d7b077;border-bottom:2px solid #79613f55;transform:rotate(-8deg);opacity:.7}
+.wear-a{left:46%;top:17%}.wear-b{right:45%;bottom:16%;transform:rotate(9deg)}
+@media(max-width:520px){.footprint-trail{background-size:100% 100%}.gravel-patch{transform:scale(.75)}.sand-ripple{opacity:.55}}
