@@ -1,13 +1,7 @@
-# HMP MINI CS — Stage 1 arena layout update
+# HMP MINI CS — Stage 4: Approved full-map artwork
 
-This update is limited to the requested first stage:
-- CT spawns on the left and T spawns on the right.
-- Both teams use paired, mirrored lanes and face one another across the arena.
-- The central firing corridor is kept clear: the previous cover blocks and barrels were removed from the play area.
-- A/B site markers are moved to the outer edges so they do not obstruct the direct line between teams.
-- The floor, border walls, shadows and perspective styling are adjusted for a 2.5D / isometric-inspired presentation.
-- Character placement is normalized to the paired lanes instead of relying on old server coordinates.
+This update uses the approved full HMP DESERT ARENA illustration as the actual static arena background (`public/assets/hmp-desert-arena-full.png`). The old CSS-drawn scenery is hidden to avoid duplicate walls, sites, bases, and floor details. Player sprites, weapon sprites, hit/shot effects, names, and health overlays remain separate interactive layers above the map.
 
-Existing room, join, shop, turn-based combat, spectator and server logic are otherwise left unchanged.
+The existing server, room/join, shop, money, turn-based 2v2 combat, and spectator logic are retained. The arena uses the artwork's 16:9-ish aspect ratio and remains static; only player/effect overlays animate.
 
-Deploy by replacing the project files on GitHub with the contents of this ZIP (keep the folder structure), then trigger a Render deploy.
+Deploy by replacing the project files on GitHub with the contents of this ZIP, preserving folder structure, then deploy the latest commit on Render.
