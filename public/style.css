@@ -249,3 +249,7 @@
  .soldier .weapon-pistol,.soldier .weapon-glock-18,.soldier .weapon-usp-s,.soldier .weapon-desert-eagle{width:72%;top:68%}
  .soldier .weapon-sniper,.soldier .weapon-awp,.soldier .weapon-ssg-08{width:132%;top:67%}
 }
+
+/* STAGE 7 — force transparent weapon image canvases; preserve all existing mount coordinates */
+.shop-weapon,.weapon-sprite{background:transparent!important;background-color:transparent!important;mix-blend-mode:normal;display:block;}
+.weapon-sprite{object-fit:contain;image-rendering:auto;}
