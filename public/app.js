@@ -120,19 +120,32 @@ function weaponAsset(name) {
 }
 function renderMap() {
   if (!roomState) return;
-  const visible = roomState.players;
+  const visible = roomState.players || [];
   const teamSlots = { CT: 0, T: 0 };
+  const safeTeam = team => team === "T" ? "T" : "CT";
+  const assetExists = name => name || "";
   $("playersOnMap").innerHTML = visible.map(p => {
-    const slot = teamSlots[p.team]++;
+    const team = safeTeam(p.team);
+    const slot = teamSlots[team]++;
     const selected = !me && watchId === p.id;
-    const cls = `soldier ${p.team === "T" ? "t" : "ct"}${selected ? " watched" : ""}`;
-    const character = p.team === "CT" ? (slot % 2 ? "ct-mask" : "ct-helmet") : (slot % 2 ? "t-headband" : "t-scarf");
-    const ext = ["aug","p90"].includes(weaponAsset(p.gun)) ? "svg" : "png";
-    const gun = p.gun ? `<img class="weapon weapon-sprite" src="/assets/weapons/${weaponAsset(p.gun)}.${ext}" alt="${escapeHtml(p.gun)}" title="${escapeHtml(p.gun)}">` : `<span class="gun-label">بدون اسلحه</span>`;
-    const direction = p.team === "T" ? " t-facing" : "";
-    return `<div class="${cls}${direction}" data-player="${p.id}" style="left:${p.x}%;top:${p.y}%"><span class="soldier-name">${escapeHtml(p.name)}</span><div class="health"><i style="width:${Math.max(0, p.hp)}%"></i></div><img class="character-sprite" src="/assets/characters/${character}.png" alt="${p.team} soldier">${gun}</div>`;
+    const cls = `soldier ${team === "T" ? "t" : "ct"}${selected ? " watched" : ""}`;
+    // Keep each player's skin stable across room:update events; do not let a roster refresh swap it.
+    const stableSlot = [...String(p.id || p.name || "player")].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 2;
+    const character = team === "CT"
+      ? (stableSlot ? "ct-mask" : "ct-helmet")
+      : (stableSlot ? "t-headband" : "t-scarf");
+    const slug = p.gun ? weaponAsset(p.gun) : "";
+    const ext = ["aug", "p90"].includes(slug) ? "svg" : "png";
+    const gun = slug
+      ? `<img class="weapon weapon-sprite" src="/assets/weapons/${slug}.${ext}" alt="${escapeHtml(p.gun)}" title="${escapeHtml(p.gun)}" onerror="this.classList.add('asset-failed');this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><span class="weapon-fallback hidden">${escapeHtml(p.gun)}</span>`
+      : `<span class="gun-label">بدون اسلحه</span>`;
+    const direction = team === "T" ? " t-facing" : "";
+    return `<div class="${cls}${direction}" data-player="${escapeHtml(p.id)}" style="left:${Number(p.x) || 50}%;top:${Number(p.y) || 50}%"><span class="soldier-name">${escapeHtml(p.name)}</span><div class="health"><i style="width:${Math.max(0, Math.min(100, Number(p.hp) || 0))}%"></i></div><img class="character-sprite" src="/assets/characters/${character}.png" alt="${team} soldier" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><div class="character-fallback hidden ${team.toLowerCase()}"><i></i><b></b></div>${gun}</div>`;
   }).join("");
-  if (!me && watchId) { const watched = $("playersOnMap").querySelector(`[data-player="${watchId}"]`); if (watched) { watched.classList.add("watched"); watched.style.filter = "drop-shadow(0 0 7px #fff) drop-shadow(0 0 9px #57c8ff)"; } }
+  if (!me && watchId) {
+    const watched = $("playersOnMap").querySelector(`[data-player="${CSS.escape(watchId)}"]`);
+    if (watched) { watched.classList.add("watched"); watched.style.filter = "drop-shadow(0 0 7px #fff) drop-shadow(0 0 9px #57c8ff)"; }
+  }
   if (!me) $("playersOnMap").querySelectorAll("[data-player]").forEach(el => el.addEventListener("click", () => { watchId = el.dataset.player; $("watchTarget").value = watchId; renderMap(); }));
 }
 function playNewEvents(state) {
