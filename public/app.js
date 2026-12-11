@@ -70,9 +70,9 @@ if (socket) {
 function renderShop() {
   const groups = [
     ["کلت‌ها", ["Glock-18", "USP-S", "Desert Eagle"]],
-    ["مسلسل‌های سبک", ["MAC-10", "MP5-SD", "P90"]],
-    ["تفنگ‌های تهاجمی", ["Galil AR", "FAMAS", "AK-47", "M4A1-S", "AUG"]],
-    ["اسنایپرها", ["SSG 08", "AWP"]], ["شاتگان‌ها", ["Nova"]]
+    ["مسلسل‌های سبک", ["MP5-SD", "P90"]],
+    ["تفنگ‌های تهاجمی", ["FAMAS", "AK-47", "M4A1-S"]],
+    ["اسنایپرها", ["AWP"]], ["شاتگان‌ها", ["Nova"]]
   ];
   let html = groups.map(([title, names]) => `<div class="shopgroup"><h3>${title}</h3><div class="shopgrid">${names.map(n => {
     const g = catalogs.guns[n]; const slug = weaponAsset(n); return `<button class="shopitem" data-buy="gun" data-name="${n}"><img class="shop-weapon" src="/assets/weapons/${slug}.${["aug","p90"].includes(slug) ? "svg" : "png"}" alt=""><span><strong>${n}</strong><small>${g?.price || 0}$ · آسیب ${g?.damage || 0}</small></span></button>`;
@@ -115,7 +115,7 @@ function renderRoom() {
   renderMap();
 }
 function weaponAsset(name) {
-  const map = {"Glock-18":"glock-18", "USP-S":"usp-s", "Desert Eagle":"desert-eagle", "MAC-10":"mac-10", "MP5-SD":"mp5-sd", "P90":"p90", "Galil AR":"galil-ar", "FAMAS":"famas", "AK-47":"ak-47", "M4A1-S":"m4a1-s", "AUG":"aug", "SSG 08":"ssg-08", "AWP":"awp", "Nova":"nova"};
+  const map = {"Glock-18":"glock-18", "USP-S":"usp-s", "Desert Eagle":"desert-eagle", "MP5-SD":"mp5-sd", "P90":"p90", "FAMAS":"famas", "AK-47":"ak-47", "M4A1-S":"m4a1-s", "AWP":"awp", "Nova":"nova"};
   return map[name] || "glock-18";
 }
 function renderMap() {
@@ -134,20 +134,15 @@ function renderMap() {
     const character = team === "CT"
       ? (stableSlot ? "ct-mask" : "ct-helmet")
       : (stableSlot ? "t-headband" : "t-scarf");
-    const slug = p.gun ? weaponAsset(p.gun) : "";
-    const ext = ["aug", "p90"].includes(slug) ? "svg" : "png";
-    const weaponKind = ["usp-s", "glock-18", "desert-eagle"].includes(slug) ? "pistol"
-      : ["awp", "ssg-08"].includes(slug) ? "sniper"
-      : slug === "nova" ? "shotgun" : "rifle";
-    const gun = slug
-      ? `<img class="weapon weapon-sprite weapon-${weaponKind} weapon-${slug}" src="/assets/weapons/${slug}.${ext}" alt="${escapeHtml(p.gun)}" title="${escapeHtml(p.gun)}" draggable="false" onerror="this.classList.add('asset-failed');this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><span class="weapon-fallback hidden">${escapeHtml(p.gun)}</span>`
-      : `<span class="gun-label">بدون اسلحه</span>`;
+    const slug = p.gun ? weaponAsset(p.gun) : "ak-47";
+    const characterPose = `/assets/characters/loadouts/${character}-${slug}.png`;
+    const gun = p.gun ? `<span class="gun-label">${escapeHtml(p.gun)}</span>` : `<span class="gun-label">بدون اسلحه</span>`;
     // Fixed mirrored spawn lanes: both teams stand directly opposite one another.
     // Slot positions are paired vertically so every CT has a clear opposing T lane.
     const laneY = slot % 2 === 0 ? 39 : 65;
     const laneX = team === "CT" ? 21 : 79;
     const direction = team === "T" ? " t-facing" : " ct-facing";
-    return `<div class="${cls}${direction}" data-player="${escapeHtml(p.id)}" style="left:${laneX}%;top:${laneY}%"><span class="soldier-name">${escapeHtml(p.name)}</span><div class="health"><i style="width:${Math.max(0, Math.min(100, Number(p.hp) || 0))}%"></i></div><img class="character-sprite" src="/assets/characters/${character}.png" alt="${team} soldier" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><div class="character-fallback hidden ${team.toLowerCase()}"><i></i><b></b></div>${gun}</div>`;
+    return `<div class="${cls}${direction}" data-player="${escapeHtml(p.id)}" style="left:${laneX}%;top:${laneY}%"><span class="soldier-name">${escapeHtml(p.name)}</span><div class="health"><i style="width:${Math.max(0, Math.min(100, Number(p.hp) || 0))}%"></i></div><img class="character-sprite" src="${characterPose}" alt="${team} soldier with ${escapeHtml(p.gun || "AK-47")}" onerror="this.onerror=null;this.src='/assets/characters/${character}.png'"><div class="character-fallback hidden ${team.toLowerCase()}"><i></i><b></b></div>${gun}</div>`;
   }).join("");
   if (!me && watchId) {
     const watched = $("playersOnMap").querySelector(`[data-player="${CSS.escape(watchId)}"]`);
