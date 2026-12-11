@@ -1,19 +1,13 @@
-# HMP MINI CS
+# HMP MINI CS — Stage 1 arena layout update
 
-A browser/Telegram mini-app tactical turn-based 2v2 prototype.
+This update is limited to the requested first stage:
+- CT spawns on the left and T spawns on the right.
+- Both teams use paired, mirrored lanes and face one another across the arena.
+- The central firing corridor is kept clear: the previous cover blocks and barrels were removed from the play area.
+- A/B site markers are moved to the outer edges so they do not obstruct the direct line between teams.
+- The floor, border walls, shadows and perspective styling are adjusted for a 2.5D / isometric-inspired presentation.
+- Character placement is normalized to the paired lanes instead of relying on old server coordinates.
 
-## Run
-- Node.js 18+
-- `npm install`
-- `npm start`
-- Open the service URL. Health check: `/health`.
+Existing room, join, shop, turn-based combat, spectator and server logic are otherwise left unchanged.
 
-## Current build
-- Room codes, quick matchmaking, 4-player rooms and up to 20 spectators.
-- Turn-based CT/T 2v2 combat, shop, money, armor/equipment and no default weapon.
-- Four illustrated CT/T operator sprites.
-- Fourteen shop weapons: Glock-18, USP-S, Desert Eagle, MAC-10, MP5-SD, P90, Galil AR, FAMAS, AK-47, M4A1-S, AUG, SSG 08, AWP and Nova.
-- HMP DESERT ARENA visual map pass, player-follow spectator selection, shot/reload/equip effects and synthesized sound effects.
-
-## Notes
-This prototype keeps room state in memory; rooms reset when the server restarts. Add persistent storage and Telegram initData validation before production use.
+Deploy by replacing the project files on GitHub with the contents of this ZIP (keep the folder structure), then trigger a Render deploy.
