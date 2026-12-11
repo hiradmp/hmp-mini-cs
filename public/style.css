@@ -184,3 +184,39 @@
 .painted-wear{height:2%;width:5%;border-top:3px solid #e8d7b077;border-bottom:2px solid #79613f55;transform:rotate(-8deg);opacity:.7}
 .wear-a{left:46%;top:17%}.wear-b{right:45%;bottom:16%;transform:rotate(9deg)}
 @media(max-width:520px){.footprint-trail{background-size:100% 100%}.gravel-patch{transform:scale(.75)}.sand-ripple{opacity:.55}}
+
+/* STAGE 4 — use the approved full HMP DESERT ARENA artwork as the actual static map. */
+.arena.desert-arena{
+  aspect-ratio:1648 / 928;
+  min-height:0;
+  background:#b88c55 url('/assets/hmp-desert-arena-full.png') center center / 100% 100% no-repeat !important;
+  box-shadow:inset 0 0 0 1px #5b442b, 0 8px 18px #0007;
+}
+/* The artwork already contains the walls, CT/T bases, A/B sites and full terrain.
+   Hide the old CSS-drawn map pieces so they are not duplicated over the artwork. */
+.arena.desert-arena > .map-title,
+.arena.desert-arena > .map-floor,
+.arena.desert-arena > .floor-detail,
+.arena.desert-arena > .outer-wall,
+.arena.desert-arena > .side-structure,
+.arena.desert-arena > .sandbag,
+.arena.desert-arena > .supply-crate,
+.arena.desert-arena > .rock,
+.arena.desert-arena > .dry-bush,
+.arena.desert-arena > .light-pole,
+.arena.desert-arena > .site,
+.arena.desert-arena > .lane,
+.arena.desert-arena > .lane-mark,
+.arena.desert-arena > .map-edge-label,
+.arena.desert-arena > .map-label{display:none !important}
+.arena.desert-arena #playersOnMap,
+.arena.desert-arena #effects{position:absolute;inset:0;z-index:8}
+.arena.desert-arena .soldier{width:11%;min-width:48px;max-width:82px}
+.arena.desert-arena .character-sprite{max-height:clamp(54px,9vw,88px);object-fit:contain;object-position:center bottom}
+.arena.desert-arena .weapon-sprite{width:78%;max-height:24px}
+@media(max-width:520px){
+ .arena.desert-arena{aspect-ratio:1648 / 928;min-height:0}
+ .arena.desert-arena .soldier{width:13%;min-width:40px;max-width:62px}
+ .arena.desert-arena .character-sprite{max-height:62px}
+ .arena.desert-arena .weapon-sprite{max-height:18px}
+}
