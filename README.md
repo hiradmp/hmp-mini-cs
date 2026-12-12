@@ -9,3 +9,12 @@ Deploy by replacing the project files on GitHub with the contents of this ZIP, p
 
 ## Character loadout sprites
 The four character sheets have been split into 40 transparent PNG poses (10 weapons per character). The in-game operator sprite now changes to the matching baked-in character+weapon pose. The shop contains the selected 10 weapons: AK-47, M4A1-S, AWP, Desert Eagle, Glock-18, USP-S, MP5-SD, P90, FAMAS, Nova.
+
+
+## Default character appearance
+Players without a purchased/equipped gun use the four separate default character sprites in `public/assets/characters/`. Once a gun is equipped, the matching character+weapon pose is loaded from `public/assets/characters/loadouts/`.
+
+
+## Character weapon loadouts update
+
+Added 40 character-with-weapon PNG sprites under `public/assets/characters/loadouts/` (4 character skins × 10 weapons). The existing `app.js` maps weapon names to these filenames and shows the matching unarmed character image when a player has no gun. Weapon order in source sheets: AK-47, M4A1-S, AWP, Desert Eagle, Glock-18, USP-S, MP5-SD, FAMAS, P90, Nova. Background near-black pixels were made transparent and panel borders were excluded.
