@@ -121,7 +121,7 @@ function renderRoom() {
   const mapName = document.getElementById("mapName"); if (mapName) mapName.textContent = roomState.map || "HMP DESERT ARENA";
   $("ctScore").textContent = roomState.score.CT; $("tScore").textContent = roomState.score.T;
   $("roundLabel").textContent = `راند ${Math.min(roomState.round, 8)} از ۸`;
-  $("phaseLabel").textContent = roomState.phase === "finished" ? "مسابقه تمام شد" : roomState.phase === "buy" ? "مرحله خرید" : "مرحله نبرد";
+  $("phaseLabel").textContent = roomState.phase === "finished" ? "مسابقه تمام شد" : roomState.phase === "planning" ? "خرید و انتخاب حرکت" : roomState.phase === "buy" ? "در انتظار بازیکنان" : "مرحله نبرد";
   $("spectatorCount").textContent = `${roomState.spectators.length} / 20`;
   const isSpectator = !me;
   $("roleLabel").textContent = isSpectator ? "تماشاگر" : `بازیکن ${me.team}`;
@@ -138,14 +138,16 @@ function renderRoom() {
     $("myStats").textContent = `تیم: ${me.team} | سلامتی: ${me.hp} | پول: ${me.money}$ | اسلحه: ${me.gun || "نداری؛ از فروشگاه بخر"} | مهمات: ${me.ammo}/${me.maxAmmo} | زره: ${me.armor ? "دارد" : "ندارد"}`;
     $("myMoney").textContent = `${me.money}$`;
   }
-  const isMyTurn = !!me && roomState.activeTeam === me.team && roomState.phase !== "finished";
-  $("turnBadge").textContent = `نوبت ${roomState.activeTeam}`;
-  $("turnText").textContent = isSpectator ? "در حال تماشای زنده مسابقه؛ امکان دخالت در بازی نداری." : roomState.phase === "finished" ? "مسابقه پایان یافت." : roomState.players.length < (roomState.teamSize * 2) ? "برای شروع نبرد باید هر چهار جایگاه بازیکن پر شود." : `نوبت تیم ${roomState.activeTeam} است. ${isMyTurn ? (me.ready ? "تصمیمت ثبت شد؛ منتظر هم‌تیمی بمان." : "یکی از چهار فرمان را انتخاب کن.") : "منتظر تیم مقابل بمان."}`;
+  const planning = roomState.phase === "planning";
+  const secondsLeft = roomState.deadline ? Math.max(0, Math.ceil((roomState.deadline - Date.now()) / 1000)) : 0;
+  $("turnBadge").textContent = planning ? `${secondsLeft} ثانیه` : roomState.phase === "finished" ? "پایان مسابقه" : "در انتظار بازیکنان";
+  $("roundCountdown").textContent = planning ? `⏱ ${secondsLeft} ثانیه تا اجرای حرکت‌ها | خرید و انتخاب حرکت آزاد است` : roomState.phase === "finished" ? "مسابقه به پایان رسید." : "منتظر پر شدن ظرفیت اتاق و انتخاب تیم‌ها...";
+  $("turnText").textContent = isSpectator ? "در حال تماشای زنده مسابقه؛ امکان دخالت در بازی نداری." : roomState.phase === "finished" ? "مسابقه پایان یافت." : !planning ? "با پر شدن اتاق، زمان ۱۰ ثانیه‌ای آغاز می‌شود." : me?.ready ? "حرکتت ثبت شد؛ تا پایان زمان می‌توانی خرید کنی، اما حرکتت ثبت شده است." : "در این ۱۰ ثانیه می‌توانی خرید کنی و یک حرکت انتخاب کنی. انتخاب نکردن یعنی این راند کاری انجام نمی‌دهی.";
   document.querySelectorAll("[data-action]").forEach(b => {
-    b.disabled = isSpectator || !isMyTurn || !!me?.ready || roomState.players.length < (roomState.teamSize * 2);
-    b.onclick = () => socket.emit("action:submit", { action: b.dataset.action, targetId: $("target").value });
+    b.disabled = isSpectator || !planning || !!me?.ready || secondsLeft <= 0;
+    b.onclick = () => socket.emit("action:submit", { action: b.dataset.action, targetId: $("target").value }, response => { if (response?.error) toast(response.error); });
   });
-  $("shop").querySelectorAll("[data-buy]").forEach(b => { b.disabled = isSpectator || roomState.phase !== "buy"; });
+  $("shop").querySelectorAll("[data-buy]").forEach(b => { b.disabled = isSpectator || !planning || secondsLeft <= 0; });
   $("log").innerHTML = roomState.log.map(line => `<div>• ${escapeHtml(line)}</div>`).join("");
   renderMap();
 }
@@ -230,3 +232,5 @@ function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'
 
 // Graceful fallback if a custom sprite is unavailable on a host.
 document.addEventListener("error", e => { if (e.target?.tagName === "IMG" && /\/assets\//.test(e.target.src)) { e.target.classList.add("asset-missing"); } }, true);
+
+setInterval(() => { if (roomState?.phase === "planning") renderRoom(); }, 250);

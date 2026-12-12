@@ -71,7 +71,8 @@
         </div>
       </div>
       <div class="panel turn-panel">
-        <div class="panel-heading"><h2>فرمان‌های نوبت</h2><span id="turnBadge">نوبت CT</span></div>
+        <div class="panel-heading"><h2>فرمان‌های راند</h2><span id="turnBadge">در انتظار شروع</span></div>
+        <div id="roundCountdown" class="round-countdown" aria-live="polite">منتظر پر شدن اتاق...</div>
         <p id="turnText">منتظر بازیکنان...</p>
         <label for="target">انتخاب هدف</label><select id="target"></select>
         <div class="actions">
@@ -80,7 +81,7 @@
           <button data-action="guard" class="guard">⬡<span>دفاع</span></button>
           <button data-action="use" class="use">▣<span>استفاده از ابزار</span></button>
         </div>
-        <p class="muted">هر دو هم‌تیمی انتخاب خود را ثبت می‌کنند؛ سپس حرکت‌هایشان هم‌زمان اجرا می‌شود.</p>
+        <p class="muted">در ۱۰ ثانیه فرصت خرید و انتخاب حرکت داری؛ در پایان، حرکت‌های ثبت‌شده هم‌زمان اجرا می‌شوند. اگر حرکتی انتخاب نکنی، همان‌جا می‌مانی.</p>
       </div>
       <div class="room-strip"><span>کد اتاق: <b id="roomLabel">------</b></span><button id="copyRoom" type="button">کپی کد</button><span id="roleLabel">بازیکن</span></div>
       <div id="spectatorTools" class="panel hidden"><b>حالت تماشا</b><p>تماشاگر در بازی دخالت نمی‌کند. بازیکنی را برای دنبال‌کردن انتخاب کن:</p><select id="watchTarget"></select></div>

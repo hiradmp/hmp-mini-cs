@@ -238,3 +238,5 @@
 .shop-category[aria-expanded="true"]{border-color:#e8a63b;background:linear-gradient(110deg,#354d68,#1b2b40)}
 .category-items{padding:7px 2px 3px;animation:shopOpen .18s ease-out}
 @keyframes shopOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+.round-countdown{margin:8px 0 12px;padding:12px;border:1px solid #e8a63b;border-radius:10px;background:linear-gradient(110deg,#3b2c18,#202f43);color:#ffd47c;text-align:center;font-weight:900;font-size:15px;direction:rtl}
