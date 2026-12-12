@@ -134,8 +134,10 @@ function renderMap() {
     const character = team === "CT"
       ? (stableSlot ? "ct-mask" : "ct-helmet")
       : (stableSlot ? "t-headband" : "t-scarf");
-    const slug = p.gun ? weaponAsset(p.gun) : "ak-47";
-    const characterPose = `/assets/characters/loadouts/${character}-${slug}.png`;
+    const slug = p.gun ? weaponAsset(p.gun) : "";
+    const characterPose = p.gun
+      ? `/assets/characters/loadouts/${character}-${slug}.png`
+      : `/assets/characters/${character}.png`;
     const gun = p.gun ? `<span class="gun-label">${escapeHtml(p.gun)}</span>` : `<span class="gun-label">بدون اسلحه</span>`;
     // Fixed mirrored spawn lanes: both teams stand directly opposite one another.
     // Slot positions are paired vertically so every CT has a clear opposing T lane.
