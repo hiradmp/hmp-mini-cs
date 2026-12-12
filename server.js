@@ -40,17 +40,17 @@ function publicRoom(room) {
     y: index % 2 === 0 ? 37 : 68
   }));
   return {
-    id: room.id, map: "HMP DESERT ARENA", phase: room.phase, round: room.round, score: room.score,
+    id: room.id, teamSize: room.teamSize || 2, maxPlayers: (room.teamSize || 2) * 2, map: "HMP DESERT ARENA", phase: room.phase, round: room.round, score: room.score,
     activeTeam: room.activeTeam, turnNumber: room.turnNumber,
     players, spectators: [...room.spectators.values()].map(s => ({ id: s.id, name: s.name })),
     log: room.log.slice(-10), lastEvents: room.lastEvents
   };
 }
 function sendRoom(room) { io.to(room.id).emit("room:update", publicRoom(room)); }
-function makeRoom() {
+function makeRoom(teamSize = 2) {
   const id = crypto.randomBytes(3).toString("hex").toUpperCase();
   const room = {
-    id, phase: "buy", round: 1, score: { CT: 0, T: 0 }, activeTeam: "CT",
+    id, teamSize: teamSize === 1 ? 1 : 2, phase: "buy", round: 1, score: { CT: 0, T: 0 }, activeTeam: "CT",
     turnNumber: 0, players: new Map(), spectators: new Map(), actions: new Map(),
     lastEvents: [], log: ["اتاق ساخته شد؛ منتظر بازیکنان هستیم."]
   };
@@ -58,7 +58,7 @@ function makeRoom() {
   return room;
 }
 function addPlayer(room, socket, name) {
-  if (room.players.size >= 4) return false;
+  if (room.players.size >= (room.teamSize * 2)) return false;
   const player = {
     id: socket.id, name: String(name || "Player").slice(0, 18), team: null,
     hp: 100, money: 800, gun: null, ammo: 0, maxAmmo: 0,
@@ -77,12 +77,24 @@ function addSpectator(room, socket, name) {
   return true;
 }
 function startIfFull(room) {
-  if (room.players.size === 4 && [...room.players.values()].every(p => p.team) && room.phase === "buy") room.log.push("چهار بازیکن حاضرند؛ خرید اسلحه و تجهیزات آغاز شد.");
+  if (room.players.size === room.teamSize * 2 && [...room.players.values()].every(p => p.team) && room.phase === "buy") room.log.push(`همهٔ ${room.teamSize * 2} بازیکن حاضرند؛ خرید اسلحه و تجهیزات آغاز شد.`);
   sendRoom(room);
 }
 
 io.on("connection", socket => {
   socket.emit("hello", { guns: GUNS, equipment: EQUIPMENT });
+
+  socket.on("room:create", ({ name, teamSize } = {}, ack) => {
+    if (socket.data.roomId) {
+      if (typeof ack === "function") ack({ error: "ابتدا از اتاق فعلی خارج شو." });
+      return;
+    }
+    const size = Number(teamSize) === 1 ? 1 : 2;
+    const room = makeRoom(size);
+    addPlayer(room, socket, name);
+    startIfFull(room);
+    if (typeof ack === "function") ack({ ok: true, roomId: room.id, teamSize: size });
+  });
 
   socket.on("queue:join", ({ name } = {}, ack) => {
     let room = [...rooms.values()].find(r => r.players.size < 4 && r.phase !== "finished");
@@ -103,7 +115,7 @@ io.on("connection", socket => {
 
   socket.on("room:join", ({ roomId, name } = {}, ack) => {
     const room = rooms.get(String(roomId || "").toUpperCase());
-    if (!room || room.players.size >= 4) {
+    if (!room || room.players.size >= (room.teamSize * 2)) {
       const message = "اتاق پیدا نشد یا ظرفیت بازیکنان آن تکمیل است.";
       socket.emit("error:message", message);
       if (typeof ack === "function") ack({ error: message });
@@ -133,7 +145,7 @@ io.on("connection", socket => {
       return;
     }
     const count = [...room.players.values()].filter(p => p.team === team && p.id !== socket.id).length;
-    if (count >= 2) {
+    if (count >= room.teamSize) {
       if (typeof ack === "function") ack({ error: `ظرفیت تیم ${team} تکمیل است؛ تیم دیگر را انتخاب کن.` });
       return;
     }
