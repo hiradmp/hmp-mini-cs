@@ -18,3 +18,9 @@ Players without a purchased/equipped gun use the four separate default character
 ## Character weapon loadouts update
 
 Added 40 character-with-weapon PNG sprites under `public/assets/characters/loadouts/` (4 character skins × 10 weapons). The existing `app.js` maps weapon names to these filenames and shows the matching unarmed character image when a player has no gun. Weapon order in source sheets: AK-47, M4A1-S, AWP, Desert Eagle, Glock-18, USP-S, MP5-SD, FAMAS, P90, Nova. Background near-black pixels were made transparent and panel borders were excluded.
+
+## انتخاب تیم (نسخهٔ جدید)
+- بازیکن پس از ساخت اتاق یا ورود با کد، ابتدا صفحهٔ انتخاب CT یا T را می‌بیند.
+- هر تیم حداکثر دو جایگاه دارد؛ سرور ظرفیت تیم را بررسی می‌کند.
+- تماشاگر مستقیماً وارد صفحهٔ تماشا می‌شود و صفحهٔ انتخاب تیم را نمی‌بیند.
+- رویداد Socket.IO برای انتخاب تیم: `team:select`.

@@ -57,20 +57,16 @@ function makeRoom() {
   rooms.set(id, room);
   return room;
 }
-function assignTeam(room) {
-  const ctCount = [...room.players.values()].filter(p => p.team === "CT").length;
-  return ctCount < 2 ? "CT" : "T";
-}
 function addPlayer(room, socket, name) {
   if (room.players.size >= 4) return false;
   const player = {
-    id: socket.id, name: String(name || "Player").slice(0, 18), team: assignTeam(room),
+    id: socket.id, name: String(name || "Player").slice(0, 18), team: null,
     hp: 100, money: 800, gun: null, ammo: 0, maxAmmo: 0,
     armor: false, helmet: false, equipment: [], ready: false, aimed: false
   };
   room.players.set(socket.id, player);
   socket.join(room.id); socket.data.roomId = room.id; socket.data.role = "player";
-  room.log.push(`${player.name} به تیم ${player.team} پیوست.`);
+  room.log.push(`${player.name} وارد اتاق شد و در انتظار انتخاب تیم است.`);
   return true;
 }
 function addSpectator(room, socket, name) {
@@ -81,7 +77,7 @@ function addSpectator(room, socket, name) {
   return true;
 }
 function startIfFull(room) {
-  if (room.players.size === 4 && room.phase === "buy") room.log.push("چهار بازیکن حاضرند؛ خرید اسلحه و تجهیزات آغاز شد.");
+  if (room.players.size === 4 && [...room.players.values()].every(p => p.team) && room.phase === "buy") room.log.push("چهار بازیکن حاضرند؛ خرید اسلحه و تجهیزات آغاز شد.");
   sendRoom(room);
 }
 
@@ -121,6 +117,32 @@ io.on("connection", socket => {
     if (typeof ack === "function") ack({ ok: true, roomId: room.id });
   });
 
+  socket.on("team:select", ({ team } = {}, ack) => {
+    const room = rooms.get(socket.data.roomId);
+    const player = room?.players.get(socket.id);
+    if (!room || !player || socket.data.role !== "player") {
+      if (typeof ack === "function") ack({ error: "اتاق بازیکن پیدا نشد." });
+      return;
+    }
+    if (team !== "CT" && team !== "T") {
+      if (typeof ack === "function") ack({ error: "تیم انتخابی معتبر نیست." });
+      return;
+    }
+    if (room.phase !== "buy") {
+      if (typeof ack === "function") ack({ error: "انتخاب تیم بعد از شروع مسابقه ممکن نیست." });
+      return;
+    }
+    const count = [...room.players.values()].filter(p => p.team === team && p.id !== socket.id).length;
+    if (count >= 2) {
+      if (typeof ack === "function") ack({ error: `ظرفیت تیم ${team} تکمیل است؛ تیم دیگر را انتخاب کن.` });
+      return;
+    }
+    player.team = team;
+    room.log.push(`${player.name} به تیم ${team} پیوست.`);
+    startIfFull(room);
+    if (typeof ack === "function") ack({ ok: true, team });
+  });
+
   socket.on("spectate:join", ({ roomId, name } = {}, ack) => {
     const room = rooms.get(String(roomId || "").toUpperCase());
     if (!room) {
@@ -146,7 +168,7 @@ io.on("connection", socket => {
   socket.on("buy", ({ item, kind } = {}) => {
     const room = rooms.get(socket.data.roomId);
     if (!room || room.phase !== "buy" || socket.data.role !== "player") return;
-    const p = room.players.get(socket.id); if (!p) return;
+    const p = room.players.get(socket.id); if (!p || !p.team) return;
     const catalog = kind === "equipment" ? EQUIPMENT : GUNS;
     const entry = catalog[item];
     if (!entry) return socket.emit("error:message", "این وسیله در فروشگاه وجود ندارد.");
@@ -171,7 +193,7 @@ io.on("connection", socket => {
     const room = rooms.get(socket.data.roomId);
     if (!room || !["buy", "playing"].includes(room.phase) || socket.data.role !== "player") return;
     const p = room.players.get(socket.id);
-    if (!p || p.team !== room.activeTeam) return socket.emit("error:message", "الان نوبت تیم شما نیست.");
+    if (!p || !p.team || p.team !== room.activeTeam) return socket.emit("error:message", "اول تیم خودت را انتخاب کن یا منتظر نوبت بمان.");
     if (!p.gun && action === "shoot") return socket.emit("error:message", "برای شلیک اول باید از فروشگاه اسلحه بخری.");
     if (!p.gun && action === "aim") return socket.emit("error:message", "برای نشانه‌گیری اول باید اسلحه بخری.");
     if (action === "use" && !p.gun && !p.equipment.length) return socket.emit("error:message", "برای استفاده، ابتدا اسلحه یا تجهیزات بخر.");
