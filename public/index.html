@@ -15,11 +15,14 @@
     <section id="home" class="panel home-panel">
       <h1>به میدان خوش آمدی</h1><p>تیمت را انتخاب کن، اسلحه بخر و برای نبرد آماده شو.</p>
       <label for="playerName">نام بازیکن</label><input id="playerName" maxlength="18" placeholder="نام داخل بازی">
-      <button id="quickJoin" class="primary">ساخت اتاق / ورود به مسابقه</button>
+      <label for="roomMode">ظرفیت اتاقی که می‌سازی</label>
+      <select id="roomMode"><option value="2">تیمی دونفره (۲ در برابر ۲)</option><option value="1">تیمی یک‌نفره (۱ در برابر ۱)</option></select>
+      <button id="createRoom" class="primary">ساخت اتاق با این ظرفیت</button>
+      <button id="quickJoin" type="button">ورود سریع به مسابقهٔ ۲ در برابر ۲</button>
       <div class="divider">یا ورود با کد اتاق</div>
       <label for="roomCode">کد اتاق</label><input id="roomCode" maxlength="6" placeholder="مثلاً A1B2C3">
       <div class="join-buttons"><button id="joinRoom">ورود به‌عنوان بازیکن</button><button id="watchRoom">تماشای مسابقه</button></div>
-      <p class="muted">هر اتاق ۴ بازیکن و حداکثر ۲۰ تماشاگر دارد؛ نقشه اختصاصی HMP DESERT ARENA.</p>
+      <p class="muted">اتاق‌ها می‌توانند ۱ در برابر ۱ یا ۲ در برابر ۲ باشند؛ حداکثر ۲۰ تماشاگر.</p>
     </section>
 
     <section id="teamSelect" class="panel hidden team-select-panel">

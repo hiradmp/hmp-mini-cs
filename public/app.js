@@ -49,9 +49,11 @@ try {
 }
 function getName() { return $("playerName").value.trim() || tg?.initDataUnsafe?.user?.first_name || "Player"; }
 $("quickJoin").type = "button";
+$("createRoom").type = "button";
 $("joinRoom").type = "button";
 $("watchRoom").type = "button";
 $("quickJoin").addEventListener("click", () => emitJoin("queue:join", { name: getName() }));
+$("createRoom").addEventListener("click", () => emitJoin("room:create", { name: getName(), teamSize: Number($("roomMode").value) }));
 $("joinRoom").addEventListener("click", () => { const roomId = $("roomCode").value.trim().toUpperCase(); if (!roomId) return toast("اول کد اتاق را وارد کن."); emitJoin("room:join", { name: getName(), roomId }); });
 $("watchRoom").addEventListener("click", () => { const roomId = $("roomCode").value.trim().toUpperCase(); if (!roomId) return toast("اول کد اتاق را وارد کن."); emitJoin("spectate:join", { name: getName(), roomId }); });
 $("copyRoom").onclick = async () => { try { await navigator.clipboard.writeText(roomState?.id || ""); toast("کد اتاق کپی شد."); } catch { toast(`کد اتاق: ${roomState?.id || ""}`); } };
@@ -138,9 +140,9 @@ function renderRoom() {
   }
   const isMyTurn = !!me && roomState.activeTeam === me.team && roomState.phase !== "finished";
   $("turnBadge").textContent = `نوبت ${roomState.activeTeam}`;
-  $("turnText").textContent = isSpectator ? "در حال تماشای زنده مسابقه؛ امکان دخالت در بازی نداری." : roomState.phase === "finished" ? "مسابقه پایان یافت." : roomState.players.length < 4 ? "برای شروع نبرد باید هر چهار جایگاه بازیکن پر شود." : `نوبت تیم ${roomState.activeTeam} است. ${isMyTurn ? (me.ready ? "تصمیمت ثبت شد؛ منتظر هم‌تیمی بمان." : "یکی از چهار فرمان را انتخاب کن.") : "منتظر تیم مقابل بمان."}`;
+  $("turnText").textContent = isSpectator ? "در حال تماشای زنده مسابقه؛ امکان دخالت در بازی نداری." : roomState.phase === "finished" ? "مسابقه پایان یافت." : roomState.players.length < (roomState.teamSize * 2) ? "برای شروع نبرد باید هر چهار جایگاه بازیکن پر شود." : `نوبت تیم ${roomState.activeTeam} است. ${isMyTurn ? (me.ready ? "تصمیمت ثبت شد؛ منتظر هم‌تیمی بمان." : "یکی از چهار فرمان را انتخاب کن.") : "منتظر تیم مقابل بمان."}`;
   document.querySelectorAll("[data-action]").forEach(b => {
-    b.disabled = isSpectator || !isMyTurn || !!me?.ready || roomState.players.length < 4;
+    b.disabled = isSpectator || !isMyTurn || !!me?.ready || roomState.players.length < (roomState.teamSize * 2);
     b.onclick = () => socket.emit("action:submit", { action: b.dataset.action, targetId: $("target").value });
   });
   $("shop").querySelectorAll("[data-buy]").forEach(b => { b.disabled = isSpectator || roomState.phase !== "buy"; });
