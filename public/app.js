@@ -56,29 +56,62 @@ $("joinRoom").addEventListener("click", () => { const roomId = $("roomCode").val
 $("watchRoom").addEventListener("click", () => { const roomId = $("roomCode").value.trim().toUpperCase(); if (!roomId) return toast("اول کد اتاق را وارد کن."); emitJoin("spectate:join", { name: getName(), roomId }); });
 $("copyRoom").onclick = async () => { try { await navigator.clipboard.writeText(roomState?.id || ""); toast("کد اتاق کپی شد."); } catch { toast(`کد اتاق: ${roomState?.id || ""}`); } };
 $("watchTarget").onchange = e => { watchId = e.target.value; renderMap(); };
+function chooseTeam(team) {
+  if (!socket?.connected) return toast("ارتباط با سرور برقرار نیست.");
+  $("chooseCT").disabled = true; $("chooseT").disabled = true;
+  socket.timeout(8000).emit("team:select", { team }, (err, response) => {
+    $("chooseCT").disabled = false; $("chooseT").disabled = false;
+    if (err) return toast("پاسخی از سرور دریافت نشد؛ دوباره تلاش کن.");
+    if (response?.error) return toast(response.error);
+    toast(`تیم ${team} انتخاب شد!`);
+  });
+}
+$("chooseCT").addEventListener("click", () => chooseTeam("CT"));
+$("chooseT").addEventListener("click", () => chooseTeam("T"));
+
 if (socket) {
   socket.on("hello", data => { catalogs = data; renderShop(); });
   socket.on("error:message", message => { joinInProgress = false; [$("quickJoin"), $("joinRoom"), $("watchRoom")].filter(Boolean).forEach(b => b.disabled = false); toast(message); });
   socket.on("room:update", state => {
     roomState = state;
     me = state.players.find(p => p.id === socket.id) || null;
-    $("home").classList.add("hidden"); $("game").classList.remove("hidden");
+    $("home").classList.add("hidden");
     joinInProgress = false;
+    if (me && !me.team) {
+      $("game").classList.add("hidden"); $("teamSelect").classList.remove("hidden");
+      return;
+    }
+    $("teamSelect").classList.add("hidden"); $("game").classList.remove("hidden");
     renderRoom(); playNewEvents(state);
   });
 }
 function renderShop() {
   const groups = [
-    ["کلت‌ها", ["Glock-18", "USP-S", "Desert Eagle"]],
-    ["مسلسل‌های سبک", ["MP5-SD", "P90"]],
-    ["تفنگ‌های تهاجمی", ["FAMAS", "AK-47", "M4A1-S"]],
-    ["اسنایپرها", ["AWP"]], ["شاتگان‌ها", ["Nova"]]
+    ["پیستول‌ها", ["Glock-18", "USP-S", "Desert Eagle"], "🔫"],
+    ["مسلسل‌های سبک", ["MP5-SD", "P90"], "⚡"],
+    ["تفنگ‌های تهاجمی", ["FAMAS", "AK-47", "M4A1-S"], "🎯"],
+    ["اسنایپرها", ["AWP"], "🎯"],
+    ["شاتگان‌ها", ["Nova"], "💥"]
   ];
-  let html = groups.map(([title, names]) => `<div class="shopgroup"><h3>${title}</h3><div class="shopgrid">${names.map(n => {
-    const g = catalogs.guns[n]; const slug = weaponAsset(n); return `<button class="shopitem" data-buy="gun" data-name="${n}"><img class="shop-weapon" src="/assets/weapons/${slug}.${["aug","p90"].includes(slug) ? "svg" : "png"}" alt=""><span><strong>${n}</strong><small>${g?.price || 0}$ · آسیب ${g?.damage || 0}</small></span></button>`;
-  }).join("")}</div></div>`).join("");
-  html += `<div class="shopgroup"><h3>تجهیزات</h3><div class="shopgrid">${Object.entries(catalogs.equipment).map(([n, g]) => `<button class="shopitem" data-buy="equipment" data-name="${n}"><strong>${n}</strong><small>${g.price}$</small></button>`).join("")}</div></div>`;
+  const renderItems = names => names.filter(n => catalogs.guns[n]).map(n => {
+    const g = catalogs.guns[n]; const slug = weaponAsset(n);
+    return `<button class="shopitem" data-buy="gun" data-name="${n}"><img class="shop-weapon" src="/assets/weapons/${slug}.${["aug","p90"].includes(slug) ? "svg" : "png"}" alt=""><span><strong>${n}</strong><small>${g?.price || 0}$ · آسیب ${g?.damage || 0}</small></span></button>`;
+  }).join("");
+  let html = groups.map(([title, names, icon], index) => {
+    const count = names.filter(n => catalogs.guns[n]).length;
+    return `<section class="shopgroup"><button class="shop-category" type="button" data-category="${index}" aria-expanded="false"><span>${icon} ${title}</span><small>${count} اسلحه <b>＋</b></small></button><div class="shopgrid category-items hidden" data-items="${index}">${renderItems(names)}</div></section>`;
+  }).join("");
+  const equipment = Object.entries(catalogs.equipment);
+  html += `<section class="shopgroup"><button class="shop-category equipment-category" type="button" data-category="equipment" aria-expanded="false"><span>🛡️ تجهیزات</span><small>${equipment.length} مورد <b>＋</b></small></button><div class="shopgrid category-items hidden" data-items="equipment">${equipment.map(([n, g]) => `<button class="shopitem" data-buy="equipment" data-name="${n}"><strong>${n}</strong><small>${g.price}$</small></button>`).join("")}</div></section>`;
   $("shop").innerHTML = html;
+  $("shop").querySelectorAll("[data-category]").forEach(button => button.onclick = () => {
+    const key = button.dataset.category;
+    const panel = $("shop").querySelector(`[data-items="${key}"]`);
+    const opening = panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !opening);
+    button.setAttribute("aria-expanded", String(opening));
+    const indicator = button.querySelector("small b"); if (indicator) indicator.textContent = opening ? "－" : "＋";
+  });
   $("shop").querySelectorAll("[data-buy]").forEach(btn => btn.onclick = () => socket.emit("buy", { kind: btn.dataset.buy, item: btn.dataset.name }));
 }
 function renderRoom() {

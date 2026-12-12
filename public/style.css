@@ -220,3 +220,21 @@
  .arena.desert-arena .character-sprite{max-height:62px}
  .arena.desert-arena .weapon-sprite{max-height:18px}
 }
+
+.team-select-panel{text-align:center;max-width:620px;margin:28px auto;padding:24px}.team-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}.team-choice{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:2px solid transparent;border-radius:14px}.team-choice strong{font-size:38px;letter-spacing:2px}.team-choice span{font-size:16px}.team-choice small{font-size:11px;opacity:.8}.ct-choice{background:linear-gradient(145deg,#174f89,#102d4c);border-color:#4b9ee8}.t-choice{background:linear-gradient(145deg,#922f3b,#4c1820);border-color:#ed6874}.team-choice:active{transform:scale(.98)}@media(max-width:420px){.team-select-panel{padding:16px}.team-choice{min-height:125px}.team-choice strong{font-size:32px}}
+
+/* Quick-access turn controls: placed directly below the arena */
+.turn-panel{border:1px solid #536984;background:linear-gradient(145deg,#202f43,#172332);margin-top:9px}
+.turn-panel .panel-heading{position:relative}
+.turn-panel h2{font-size:17px}
+.turn-panel .actions{margin-top:8px}
+.turn-panel .actions button{min-height:68px;border:1px solid #ffffff24;box-shadow:0 3px 8px #0004}
+.turn-panel #target{margin-bottom:4px}
+@media(max-width:520px){.turn-panel{padding:10px}.turn-panel .actions button{min-height:64px}.turn-panel .actions button span{font-size:10px}}
+
+/* Collapsible weapon and equipment categories */
+.shop-category{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0;padding:13px 14px;text-align:right;background:linear-gradient(110deg,#263d58,#17283b);border:1px solid #49627f;border-right:4px solid #e8a63b;border-radius:10px;font-size:14px}
+.shop-category>span{font-weight:900;color:#f5f7fb}.shop-category small{font-size:11px;color:#b9c9dc;white-space:nowrap}.shop-category small b{display:inline-block;margin-right:8px;color:#ffd06b;font-size:16px}
+.shop-category[aria-expanded="true"]{border-color:#e8a63b;background:linear-gradient(110deg,#354d68,#1b2b40)}
+.category-items{padding:7px 2px 3px;animation:shopOpen .18s ease-out}
+@keyframes shopOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}

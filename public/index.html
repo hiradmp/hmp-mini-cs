@@ -22,6 +22,16 @@
       <p class="muted">هر اتاق ۴ بازیکن و حداکثر ۲۰ تماشاگر دارد؛ نقشه اختصاصی HMP DESERT ARENA.</p>
     </section>
 
+    <section id="teamSelect" class="panel hidden team-select-panel">
+      <h1>تیمت را انتخاب کن</h1>
+      <p>قبل از شروع مسابقه مشخص کن در کدام تیم بازی می‌کنی.</p>
+      <div class="team-choice-grid">
+        <button id="chooseCT" class="team-choice ct-choice"><strong>CT</strong><span>ضدتروریست</span><small>حداکثر ۲ بازیکن</small></button>
+        <button id="chooseT" class="team-choice t-choice"><strong>T</strong><span>تروریست</span><small>حداکثر ۲ بازیکن</small></button>
+      </div>
+      <p class="muted">اگر ظرفیت یک تیم پر باشد، باید تیم دیگر را انتخاب کنی.</p>
+    </section>
+
     <section id="game" class="hidden">
       <div class="topbar">
         <div class="brand-mini">HMP <b>MINI CS</b></div>
@@ -57,13 +67,6 @@
           <div id="playersOnMap"></div><div id="effects"></div>
         </div>
       </div>
-      <div class="room-strip"><span>کد اتاق: <b id="roomLabel">------</b></span><button id="copyRoom" type="button">کپی کد</button><span id="roleLabel">بازیکن</span></div>
-      <div id="spectatorTools" class="panel hidden"><b>حالت تماشا</b><p>تماشاگر در بازی دخالت نمی‌کند. بازیکنی را برای دنبال‌کردن انتخاب کن:</p><select id="watchTarget"></select></div>
-      <div class="panel buy-panel" id="buyPanel">
-        <div class="panel-heading"><h2>فروشگاه اسلحه و تجهیزات</h2><strong id="myMoney">800$</strong></div>
-        <p class="muted">در شروع اسلحه پیش‌فرض نداری؛ با پول اولیه اسلحه دلخواهت را بخر.</p>
-        <div id="shop"></div><div class="stats" id="myStats">در حال دریافت اطلاعات...</div>
-      </div>
       <div class="panel turn-panel">
         <div class="panel-heading"><h2>فرمان‌های نوبت</h2><span id="turnBadge">نوبت CT</span></div>
         <p id="turnText">منتظر بازیکنان...</p>
@@ -76,6 +79,14 @@
         </div>
         <p class="muted">هر دو هم‌تیمی انتخاب خود را ثبت می‌کنند؛ سپس حرکت‌هایشان هم‌زمان اجرا می‌شود.</p>
       </div>
+      <div class="room-strip"><span>کد اتاق: <b id="roomLabel">------</b></span><button id="copyRoom" type="button">کپی کد</button><span id="roleLabel">بازیکن</span></div>
+      <div id="spectatorTools" class="panel hidden"><b>حالت تماشا</b><p>تماشاگر در بازی دخالت نمی‌کند. بازیکنی را برای دنبال‌کردن انتخاب کن:</p><select id="watchTarget"></select></div>
+      <div class="panel buy-panel" id="buyPanel">
+        <div class="panel-heading"><h2>فروشگاه اسلحه و تجهیزات</h2><strong id="myMoney">800$</strong></div>
+        <p class="muted">در شروع اسلحه پیش‌فرض نداری؛ با پول اولیه اسلحه دلخواهت را بخر.</p>
+        <div id="shop"></div><div class="stats" id="myStats">در حال دریافت اطلاعات...</div>
+      </div>
+
       <div class="panel"><h2>بازیکنان و وضعیت</h2><div id="players" class="players"></div></div>
       <div class="panel"><h2>گزارش مسابقه</h2><div id="log" class="log"></div></div>
     </section>
